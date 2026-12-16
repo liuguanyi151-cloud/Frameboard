@@ -1,0 +1,250 @@
+.window-shell {
+  height: 56px;
+  flex: 0 0 56px;
+  background: #191a1d;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: var(--z-shell);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.window-safe {
+  position: absolute;
+  left: env(titlebar-area-x, 0px);
+  top: 0;
+  width: env(titlebar-area-width, calc(100% - 150px));
+  max-width: calc(100% - 144px);
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 10px;
+  min-width: 0;
+}
+.shell-logo {
+  pointer-events: none;
+  flex-shrink: 0;
+  width: 25px;
+  height: 25px;
+}
+.application-menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+}
+.window-project {
+  color: var(--text);
+  width: clamp(100px, 16vw, 300px);
+  flex-shrink: 1;
+  min-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.inactive .window-project {
+  color: var(--secondary);
+}
+.shell-menubar {
+  position: absolute;
+  top: 48px;
+  left: 10px;
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+  padding: 5px;
+  box-shadow: var(--popover-shadow);
+  -webkit-app-region: no-drag;
+}
+.shell-menubar[hidden] {
+  display: none;
+}
+.shell-menu > button {
+  border: 0;
+  background: transparent;
+  padding: 5px 12px;
+  font-size: 13px;
+  height: 30px;
+}
+.shell-menu > button[aria-expanded="true"],
+.shell-menu > button:hover {
+  background: var(--selected);
+  color: var(--accent);
+}
+.shell-popup {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  top: 100%;
+  min-width: 280px;
+  max-height: calc(100vh - 125px);
+  overflow: auto;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  box-shadow: var(--popover-shadow);
+  -webkit-app-region: no-drag;
+}
+.shell-popup button {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 9px 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+.shell-popup button:focus,
+.shell-popup button:hover {
+  background: var(--selected);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+.shell-popup button:disabled {
+  color: var(--disabled);
+}
+.shell-popup kbd {
+  font-size: 11px;
+  color: var(--muted);
+}
+.window-shell .app-header {
+  height: 56px;
+  min-height: 0;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+}
+.workspace-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex-shrink: 0;
+}
+.workspace-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  color: var(--secondary);
+  height: 36px;
+  padding: 0 14px;
+  position: relative;
+}
+.workspace-nav button.active {
+  background: transparent;
+  color: var(--text);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+  gap: 3px;
+}
+.header-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.save-state {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 10px;
+}
+.window-shell button,
+.window-shell input,
+.workspace-nav,
+.header-actions {
+  -webkit-app-region: no-drag;
+}
+@media (max-width: 1450px) {
+  .window-project {
+    width: 182px;
+    min-width: 80px;
+    padding-right: 4px;
+    font-size: 13px;
+  }
+  .window-safe {
+    gap: 7px;
+    padding-left: 10px;
+  }
+  .workspace-nav button {
+    padding: 8px 9px;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .header-actions > button {
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 1200px) {
+  .window-project {
+    width: 100px;
+  }
+  .workspace-nav button {
+    font-size: 12px;
+    padding: 8px 6px;
+    gap: 5px;
+  }
+  .window-shell .app-header {
+    gap: 6px;
+  }
+}
+
+.workspace-nav button.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px -10px;
+  height: 2px;
+  background: var(--accent);
+}
+.workspace-nav button.active svg {
+  color: var(--accent);
+}
+.header-actions > button:not(.primary) {
+  background-color: transparent;
+  width: 30px;
+  padding: 0;
+}
+.header-actions > button:not(.primary):enabled:hover {
+  background: var(--hover);
+}
+.header-actions .primary {
+  margin-left: 8px;
+}
+.shell-menubar,
+.menu-popup {
+  animation: appear var(--enter) var(--ease);
+}

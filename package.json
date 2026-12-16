@@ -1,0 +1,99 @@
+{
+  "name": "frameboard",
+  "version": "1.0.41",
+  "private": true,
+  "description": "镜序 Frameboard · 本地视频抽帧与故事版",
+  "author": "Frameboard",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "pack": "node scripts/icon.cjs && npm run build && electron-builder --win nsis portable",
+    "fixtures": "node scripts/fixtures.cjs"
+  },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "sharp": "0.35.4"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.1",
+    "electron": "44.3.0",
+    "electron-builder": "26.15.3",
+    "playwright": "1.63.0",
+    "prettier": "3.9.6",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.0"
+  },
+  "build": {
+    "appId": "studio.frameboard.desktop",
+    "productName": "镜序 Frameboard",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/**",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux,win32/arm64}/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/media",
+        "to": "media"
+      },
+      {
+        "from": "resources/shot-model",
+        "to": "shot-model"
+      },
+      {
+        "from": "docs",
+        "to": "docs",
+        "filter": [
+          "使用说明.md",
+          "使用说明.html",
+          "THIRD-PARTY.md",
+          "licenses/Assistant-Markdown.txt",
+          "DEPENDENCIES.md",
+          "RELEASE-1.0.27.md"
+        ]
+      },
+      {
+        "from": "resources/sources",
+        "to": "sources"
+      },
+      {
+        "from": "resources/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/sharp/**",
+      "node_modules/@img/**",
+      "node_modules/onnxruntime-node/bin/**"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "signExecutable": false,
+      "icon": "resources/icon.ico",
+      "artifactName": "Frameboard-${version}-${arch}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "portable": {
+      "artifactName": "Frameboard-${version}-portable.exe"
+    }
+  }
+}

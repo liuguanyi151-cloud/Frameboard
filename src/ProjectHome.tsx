@@ -1,0 +1,270 @@
+import { Icon } from "./Design";
+import React, { useEffect, useState } from "react";
+import "./project-home.css";
+const api = window.frameboard;
+export function ProjectHome({
+  onOpen,
+  onImport,
+  onAccept,
+  onError,
+  onResume,
+  hasProject,
+}: {
+  onOpen: () => void;
+  onImport: () => void;
+  onAccept: (r: any) => Promise<void>;
+  onError: (s: string) => void;
+  onResume: () => void;
+  hasProject: boolean;
+}) {
+  const [data, setData] = useState<{ recent: any[]; recoveries: any[] }>({
+      recent: [],
+      recoveries: [],
+    }),
+    [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [deferred, setDeferred] = useState(false);
+  async function refresh() {
+    try {
+      setData(await api.homeData());
+    } catch (e) {
+      onError(String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    void refresh();
+  }, []);
+  async function action(fn: () => Promise<any>, accept = false) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (accept && r) await onAccept(r);
+      await refresh();
+    } catch (e) {
+      onError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="project-home">
+      <section className="home-welcome">
+        <span className="home-eyebrow">镜序　/　FRAMEBOARD</span>
+        <h1>项目工作台</h1>
+        <p>导入视频开始抽帧，或打开本机的故事版项目。</p>
+        <div className="home-actions">
+          <button className="primary" disabled={busy} onClick={onImport}>
+            <Icon name="plus" />
+            导入视频
+          </button>
+          <button disabled={busy} onClick={onOpen}>
+            <Icon name="folder" />
+            打开项目…
+          </button>
+          {hasProject && <button onClick={onResume}>返回当前项目</button>}
+        </div>
+      </section>
+      {loading && <p role="status">正在读取项目记录…</p>}
+      {data.recoveries.length > 0 && (
+        <section className="recovery-section">
+          <div className="section-title">
+            <h2>待恢复项目 · {data.recoveries.length}</h2>
+            <button onClick={() => setDeferred(!deferred)}>
+              {deferred ? "显示恢复记录" : "暂不处理"}
+            </button>
+          </div>
+          <p>这是独立恢复副本。恢复后请手动另存项目。</p>
+          {!deferred &&
+            data.recoveries.map((r) => (
+              <article className="recovery-row" key={r.id}>
+                <div>
+                  <strong>{r.title}</strong>
+                  <small>
+                    {r.updated
+                      ? new Date(r.updated).toLocaleString()
+                      : "记录不可读"}{" "}
+                    · {r.projectPath || "尚未手动保存"}
+                  </small>
+                </div>
+                <button
+                  className="primary"
+                  disabled={busy || r.unavailable}
+                  onClick={() =>
+                    void action(() => api.restoreRecovery(r.id), true)
+                  }
+                >
+                  恢复
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => void action(() => api.removeRecovery(r.id))}
+                >
+                  删除恢复记录
+                </button>
+              </article>
+            ))}
+        </section>
+      )}
+      <section>
+        <div className="section-title">
+          <h2>最近项目</h2>
+          <button disabled={busy} onClick={() => void refresh()}>
+            <Icon name="refresh" />
+            刷新
+          </button>
+        </div>
+        {!loading && !data.recent.length && (
+          <div className="home-empty">
+            <Icon name="folder" />
+            还没有最近项目。首次打开或保存成功后，会显示在这里。
+          </div>
+        )}
+        <div className="recent-grid">
+          {data.recent.map((r) => (
+            <article className="recent-card" key={r.id}>
+              <button
+                className="recent-open"
+                disabled={busy || !r.available}
+                onClick={() => void action(() => api.openRecent(r.id), true)}
+              >
+                {r.thumbUrl ? (
+                  <img src={r.thumbUrl} alt="项目画面" loading="lazy" />
+                ) : (
+                  <div className="recent-placeholder">Frameboard</div>
+                )}
+                <strong title={r.title}>{r.title}</strong>
+              </button>
+              <small title={r.path}>{r.path}</small>
+              <small>
+                {new Date(r.updated).toLocaleString()} ·{" "}
+                {!r.available
+                  ? "项目文件缺失"
+                  : r.sourceAvailable
+                    ? "源视频可用"
+                    : "源视频缺失或未关联"}
+              </small>
+              <div className="home-actions">
+                {!r.available && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void action(() => api.relocateRecent(r.id), true)
+                    }
+                  >
+                    重新选择位置…
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  onClick={() => void action(() => api.removeRecent(r.id))}
+                >
+                  移除记录
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+export function BundleDialog({
+  project,
+  onClose,
+  onDone,
+  onError,
+}: {
+  project: any;
+  onClose: () => void;
+  onDone: (r: any) => void;
+  onError: (s: string) => void;
+}) {
+  const [include, setInclude] = useState(false),
+    [estimate, setEstimate] = useState<any>(null),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setEstimate(null);
+    setError("");
+    api.estimateBundle(project, include).then(
+      (r: any) => {
+        if (active) setEstimate(r);
+      },
+      (e: Error) => {
+        if (active) setError(e.message);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [project, include]);
+  return (
+    <div className="modal-backdrop">
+      <section
+        className="modal bundle-dialog"
+        role="dialog"
+        aria-label="打包项目"
+      >
+        <h2>打包项目文件夹</h2>
+        <p>收集当前编排、原图和缩略图，不覆盖当前项目。</p>
+        <label>
+          <input
+            type="checkbox"
+            checked={include}
+            disabled={
+              busy ||
+              !project.sources?.length ||
+              project.sources.some((s: any) => !s.available)
+            }
+            onChange={(e) => setInclude(e.target.checked)}
+          />{" "}
+          包含全部源视频
+        </label>
+        <p className="hint">
+          {include
+            ? "源视频将复制并校验，整个文件夹移动后仍可继续抽帧。"
+            : "源视频仍依赖原位置。已有图片和故事版可以离线编辑、导出。"}
+        </p>
+        <p role="status">
+          {error ||
+            (estimate
+              ? `预计 ${estimate.files} 个数据文件 · ${(estimate.bytes / 1048576).toFixed(1)} MiB（另含说明文件）`
+              : "正在检查必要资产…")}
+        </p>
+        {busy && <p>正在复制并校验文件，可在底部任务栏取消。</p>}
+        <div className="modal-actions">
+          <button disabled={busy} onClick={onClose}>
+            取消
+          </button>
+          <button
+            className="primary"
+            disabled={busy || !estimate || !!error}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                const r = await api.bundleProject(project, include);
+                if (r) {
+                  onDone(r);
+                  onClose();
+                }
+              } catch (e) {
+                onError(String(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            选择目标文件夹并打包
+          </button>
+        </div>
+        {busy && (
+          <button onClick={() => void api.cancel()}>取消打包任务</button>
+        )}
+      </section>
+    </div>
+  );
+}

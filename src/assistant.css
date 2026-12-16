@@ -1,0 +1,355 @@
+.assistant-panel {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
+  gap: 0;
+}
+.assistant-heading,
+.assistant-actions,
+.assistant-attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.assistant-heading h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.assistant-heading button,
+.assistant-panel button {
+  padding: 3px 7px;
+  min-height: 28px;
+}
+.assistant-setting-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  border-radius: 7px;
+  border: 0;
+  background: var(--canvas);
+  margin: 16px 0;
+  padding: 3px;
+  gap: 2px;
+}
+.assistant-setting-tabs button {
+  flex: 1;
+  border-color: transparent;
+  background: transparent;
+}
+.assistant-setting-tabs button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--control);
+  color: var(--text);
+}
+.assistant-log {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  padding: 8px 12px;
+  line-height: 1.72;
+}
+.assistant-log-content > p,
+.assistant-config > small {
+  color: var(--muted);
+}
+.assistant-turn {
+  margin: 0 0 10px;
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+}
+.assistant-question,
+.assistant-answer {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.assistant-question {
+  width: fit-content;
+  max-width: 88%;
+  margin-inline-start: auto;
+  border-radius: 8px 8px 2px 8px;
+  white-space: pre-wrap;
+  padding: 8px 11px;
+  background: var(--control);
+  margin-bottom: 12px;
+}
+.assistant-question > strong {
+  justify-self: end;
+}
+.assistant-question > strong,
+.assistant-message-meta > strong {
+  color: var(--accent);
+  font-size: 11px;
+}
+.assistant-message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.assistant-message-meta button {
+  min-height: 22px;
+  padding: 1px 4px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+.assistant-message-meta button:hover {
+  color: var(--text);
+}
+.assistant-answer > p,
+.assistant-answer > section > h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.assistant-answer > section > h3 {
+  margin: 5px 0 2px;
+}
+.assistant-generating {
+  color: var(--muted);
+  font-size: 11px;
+}
+.assistant-markdown {
+  min-width: 0;
+}
+.assistant-markdown :is(p, ol, ul, pre, blockquote, table) {
+  margin: 0 0 6px;
+}
+.assistant-markdown > :last-child {
+  margin-bottom: 0;
+}
+.assistant-markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 14px;
+  line-height: 1.4;
+  margin: 7px 0 4px;
+}
+.assistant-markdown :is(ul, ol) {
+  padding-inline-start: 19px;
+}
+.assistant-markdown blockquote {
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+.assistant-markdown :is(pre, code) {
+  border-radius: 4px;
+  background: var(--canvas);
+}
+.assistant-markdown code {
+  padding: 1px 3px;
+  font-size: 0.92em;
+}
+.assistant-markdown pre {
+  padding: 6px;
+  overflow-x: auto;
+}
+.assistant-markdown pre code {
+  padding: 0;
+}
+.assistant-markdown table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.assistant-markdown :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 2px 5px;
+}
+.assistant-markdown hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.assistant-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 2px;
+}
+.assistant-answer button {
+  justify-self: start;
+}
+.assistant-reference {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font:
+    11px Consolas,
+    monospace;
+}
+.assistant-reference img {
+  object-fit: contain;
+  background: var(--background);
+  border-radius: 4px;
+  width: 72px;
+  height: 41px;
+}
+.assistant-compose {
+  display: grid;
+  flex: none;
+  margin: 8px 9px 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 7px;
+  border-radius: 9px;
+  gap: 8px;
+}
+.assistant-compose textarea {
+  width: 100%;
+  resize: none;
+  border: 0;
+  background: transparent;
+  padding: 3px;
+  min-height: 72px;
+}
+.assistant-actions button {
+  min-width: 0;
+  padding-inline: 2px;
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  padding: 0;
+}
+.assistant-actions button.primary {
+  padding-inline: 9px;
+  width: 28px;
+  padding: 0;
+  background: var(--accent);
+}
+.assistant-status {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.assistant-panel [role="alert"] {
+  color: var(--error);
+}
+.assistant-settings {
+  color: var(--text);
+}
+.assistant-settings::backdrop {
+  background: var(--scrim);
+}
+.assistant-settings .assistant-heading h2 {
+  font-size: 18px;
+}
+.assistant-active-provider {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.assistant-active-provider select {
+  flex: 1;
+}
+.assistant-instruction-tabs button {
+  font-size: 12px;
+}
+.assistant-template-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.assistant-template-field legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+.assistant-template-actions {
+  display: flex;
+  gap: 4px;
+}
+.assistant-add-field {
+  justify-self: start;
+}
+.assistant-config textarea {
+  min-width: 0;
+  resize: vertical;
+}
+.assistant-config {
+  display: grid;
+  gap: 12px;
+}
+.assistant-config label {
+  display: grid;
+  font-size: 12px;
+  gap: 6px;
+  color: var(--secondary);
+}
+.assistant-config label.assistant-clear-key {
+  display: flex;
+  align-items: center;
+}
+.assistant-settings-status {
+  margin: 0;
+}
+.assistant-config .modal-actions {
+  margin-top: 2px;
+}
+
+.assistant-intro {
+  padding: 44px 8px 16px;
+  gap: 8px;
+  font-size: 12px;
+}
+.assistant-intro strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.assistant-intro .ui-icon {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.assistant-intro small {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.assistant-compose:focus-within {
+  border-color: var(--accent);
+}
+.assistant-actions .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+.assistant-actions button.primary:disabled {
+  background: var(--control);
+}
+.modal.assistant-settings {
+  width: min(560px, calc(100vw - 48px));
+}
+.assistant-panel .assistant-heading button,
+.assistant-attachment button {
+  background: transparent;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.assistant-attachment {
+  padding: 4px;
+  background: var(--field);
+  border-radius: 5px;
+}
+.assistant-config [role="alert"] {
+  color: var(--error);
+}
+@container (max-width:243px) {
+  .assistant-actions button:not(.primary) svg {
+    display: none;
+  }
+  .assistant-compose {
+    margin-inline: 5px;
+    padding: 5px;
+  }
+}
+@container (min-width:292px) {
+  .assistant-actions button {
+    font-size: 12px;
+  }
+}

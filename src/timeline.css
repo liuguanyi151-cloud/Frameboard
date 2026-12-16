@@ -1,0 +1,441 @@
+.timeline-tools {
+  display: grid;
+  grid-template-areas: "clock transport position zoom";
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--label);
+}
+.timeline-tools button {
+  min-height: 28px;
+  padding: 3px 6px;
+  font-size: 12px;
+}
+.clock-readout {
+  grid-area: clock;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  white-space: nowrap;
+}
+.clock-readout strong {
+  font: 17px/19px var(--mono);
+  letter-spacing: 0.3px;
+  color: var(--accent);
+}
+.clock-readout small {
+  font: 11px/14px var(--mono);
+}
+.timeline-zoom,
+.transport,
+.time-entry,
+.timecode-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.transport {
+  grid-area: transport;
+  gap: 2px;
+}
+.transport button {
+  background: transparent;
+  color: var(--secondary);
+  min-width: 28px;
+}
+.transport .ui-icon {
+  width: 17px;
+  height: 17px;
+}
+.transport .play-button {
+  width: 34px;
+  height: 30px;
+  background: var(--control);
+  color: var(--text);
+}
+.play-button [data-icon="play"] {
+  fill: currentColor;
+}
+.play-button [data-icon="pause"] {
+  stroke-width: 3.5;
+}
+.timeline-zoom {
+  grid-area: zoom;
+  justify-self: end;
+  border-left: 1px solid var(--border);
+  padding-left: 8px;
+  gap: 2px;
+}
+.timeline-zoom button {
+  background: none;
+}
+.time-entry {
+  grid-area: position;
+  justify-self: end;
+  white-space: nowrap;
+  gap: 8px;
+}
+.timecode-input {
+  position: relative;
+  min-width: 0;
+}
+.timecode-input input {
+  font: 13px var(--mono);
+  width: 100%;
+  height: 30px;
+}
+.time-entry .timecode-input input {
+  width: 101px;
+  padding: 4px 6px;
+  height: 28px;
+}
+.timecode-input small[role="alert"] {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  background: var(--problem);
+  color: var(--error);
+  padding: 6px;
+  min-width: 180px;
+  max-width: 280px;
+  white-space: normal;
+  border-radius: 4px;
+}
+.timecode-input input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+@container (max-width:690px) {
+  .timeline-tools {
+    gap: 4px;
+  }
+  .time-entry > span {
+    font-size: 11px;
+  }
+  .timeline-tools button {
+    padding-inline: 4px;
+  }
+  .timeline-zoom {
+    padding-left: 4px;
+  }
+}
+@container (max-width:624px) {
+  .timeline-tools {
+    grid-template-areas: "clock transport" "position zoom";
+    grid-template-columns: 1fr auto;
+    gap: 4px 6px;
+  }
+  .transport {
+    justify-self: end;
+  }
+  .time-entry {
+    justify-self: start;
+  }
+}
+.timeline-track-shell {
+  position: relative;
+  --track: 39px;
+  --strip: 42px;
+  --mark: calc(var(--track) + var(--strip) + 18px);
+}
+.time-ruler {
+  position: relative;
+  height: calc(var(--mark) + 14px);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  background: var(--background);
+  border-radius: 4px;
+}
+.time-ruler:active {
+  cursor: ew-resize;
+}
+.major-tick,
+.frame-tick {
+  position: absolute;
+  top: 19px;
+  height: 9px;
+  border-left: 1px solid var(--muted);
+  pointer-events: none;
+}
+.major-tick span,
+.frame-tick small {
+  position: absolute;
+  left: 3px;
+  top: -17px;
+  color: var(--secondary);
+  font: 11px var(--mono);
+  white-space: nowrap;
+}
+.frame-tick {
+  top: 23px;
+  height: 5px;
+  border-color: var(--pressed);
+}
+.frame-tick small {
+  font-size: 10px;
+  top: -7px;
+  color: var(--muted);
+}
+.minor-ticks {
+  height: 4px;
+  position: absolute;
+  inset: 24px 0 auto;
+  background-image: linear-gradient(to right, #555860 1px, transparent 1px);
+  pointer-events: none;
+}
+.work-range {
+  position: absolute;
+  top: 31px;
+  height: 4px;
+  background: #756149;
+  pointer-events: none;
+}
+.range-handle {
+  position: absolute;
+  top: 27px;
+  z-index: 3;
+  background: #cdb08d;
+  color: var(--on-accent);
+  width: 9px;
+  height: 12px;
+  font: bold 10px/12px var(--mono);
+  cursor: ew-resize;
+  text-align: center;
+  border-radius: 2px;
+}
+.range-handle:hover {
+  background: var(--accent);
+}
+.playhead {
+  position: absolute;
+  top: 15px;
+  bottom: 0;
+  border-left: 1px solid var(--accent);
+  pointer-events: none;
+  z-index: 4;
+}
+.playhead b {
+  display: block;
+  width: 11px;
+  height: 12px;
+  background: var(--accent);
+  transform: translateX(-6px);
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+}
+.ruler-hint {
+  position: absolute;
+  z-index: 5;
+  top: 44px;
+  transform: translateX(-50%);
+  background: var(--overlay);
+  color: var(--text);
+  padding: 3px 6px;
+  font: 12px var(--mono);
+  border-radius: 4px;
+  pointer-events: none;
+  display: none;
+}
+.time-ruler:hover:not(:active) .ruler-hint:not(:empty) {
+  display: block;
+}
+.video-track {
+  position: absolute;
+  inset: var(--track) 0 auto;
+  height: calc(var(--strip) + 18px);
+  background: #32343a;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--secondary);
+  padding: var(--strip) 6px 0;
+  display: flex;
+  gap: 8px;
+  line-height: 18px;
+}
+.track-thumbnails {
+  position: absolute;
+  inset: 0 0 18px;
+  overflow: hidden;
+  background: #212226;
+}
+.track-thumbnails img {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  object-fit: contain;
+  background: var(--monitor);
+}
+.video-track span:first-of-type {
+  font-weight: 600;
+  color: var(--text);
+}
+.capture-marker {
+  position: absolute;
+  top: calc(var(--mark) + 5px);
+  width: 4px;
+  height: 4px;
+  background: var(--accent);
+  transform: translateX(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.timeline-shots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.timeline-shots .shot-transition {
+  position: absolute;
+  top: var(--track);
+  bottom: 14px;
+  background: #8bb9e529;
+  border-inline: 1px solid #8bb9e588;
+}
+.timeline-shots button.shot-cut-marker {
+  position: absolute;
+  top: var(--track);
+  width: 9px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--canvas);
+  border-radius: 2px;
+  background: #8bb9e5;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+.timeline-shots button.shot-cut-marker:is(:hover, [aria-pressed="true"]) {
+  background: var(--text);
+}
+.capture-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.capture-actions button {
+  flex: 1;
+  max-width: 230px;
+  height: 32px;
+}
+.capture-actions kbd {
+  margin-left: 6px;
+  padding: 0 4px;
+  line-height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: inherit;
+  opacity: 0.72;
+}
+.extraction {
+  border-top: 1px solid var(--line);
+  max-height: 32vh;
+  overflow: auto;
+  padding-bottom: 2px;
+}
+.extraction summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.extraction summary .ui-icon:last-child {
+  margin-left: auto;
+}
+.extraction[open] summary .ui-icon:last-child,
+.group-heading[aria-expanded="true"] .ui-icon:last-child {
+  transform: rotate(180deg);
+}
+.extraction-hint,
+.extraction-estimate {
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.range-fields,
+.extract-mode,
+.quick-counts,
+.shot-review {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--secondary);
+}
+.range-fields {
+  align-items: flex-end;
+}
+.range-fields label {
+  flex: 1;
+  min-width: 60px;
+}
+.range-fields .timecode-input {
+  margin-top: 4px;
+}
+.extraction button {
+  padding: 3px 7px;
+}
+.extract-mode,
+.quick-counts,
+.shot-review {
+  flex-wrap: wrap;
+}
+.extract-mode select {
+  flex: 1;
+  min-width: 115px;
+}
+.extract-mode select[aria-label^="镜头检测"] {
+  flex: 0 0 auto;
+  min-width: 70px;
+}
+.extract-mode input[type="number"] {
+  width: 68px;
+}
+.quick-counts button,
+.shot-review button {
+  min-height: 26px;
+}
+.quick-counts span {
+  margin-left: auto;
+}
+.shot-review-location {
+  font: 12px var(--mono);
+}
+@media (max-height: 800px) {
+  .timeline-track-shell {
+    --strip: 34px;
+  }
+  .capture-actions {
+    margin: 6px 0;
+  }
+  .extraction summary {
+    min-height: 30px;
+  }
+  .preparation-status {
+    min-height: 36px;
+  }
+}
+@container (max-width:480px) {
+  .range-fields button {
+    font-size: 11px;
+    padding-inline: 3px;
+  }
+  .range-fields input {
+    font-size: 11px;
+    padding-inline: 2px;
+  }
+  .capture-actions button {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+}

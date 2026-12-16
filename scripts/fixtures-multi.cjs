@@ -1,0 +1,2 @@
+const path=require('node:path'),fs=require('node:fs/promises'),media=require('../desktop/media.cjs');
+(async()=>{const root=path.resolve(__dirname,'..'),out=path.join(root,'test-output/v117');await fs.mkdir(out,{recursive:true});await media.init(path.join(root,'resources/media'));await media.run('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=640x360:rate=25:duration=3','-c:v','libopenh264','-pix_fmt','yuv420p','-y',path.join(out,'25fps.mp4')]);console.log('25 fps fixture ready')})().catch(e=>{console.error(e);process.exit(1)});

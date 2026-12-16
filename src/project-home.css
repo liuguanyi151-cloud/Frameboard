@@ -1,0 +1,152 @@
+.project-home {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: block;
+  padding: clamp(32px, 7vh, 84px) max(7vw, (100vw - 1250px)/2);
+  background: var(--canvas);
+}
+.home-welcome {
+  padding: 0 0 32px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.home-eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+.home-welcome h1 {
+  font-size: 23px;
+  margin: 10px 0 6px;
+}
+.home-welcome p,
+.recovery-section > p {
+  color: var(--secondary);
+}
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.project-home h2 {
+  font-size: 16px;
+}
+.recent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+.recent-card {
+  border: 1px solid transparent;
+  min-width: 0;
+  padding: 10px;
+  background: var(--panel);
+  border-radius: 6px;
+}
+.recent-open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  background: none;
+  border: 0;
+  width: 100%;
+  padding: 0;
+}
+.recent-open img,
+.recent-placeholder {
+  width: 100%;
+  object-fit: contain;
+  height: auto;
+  aspect-ratio: 16/9;
+  background: var(--monitor);
+  border-radius: 4px;
+}
+.recent-placeholder {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.recent-open strong,
+.recent-card small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-card small {
+  font-size: 11px;
+  color: var(--secondary);
+  margin-top: 8px;
+}
+.recovery-section {
+  background: var(--selected);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 24px;
+}
+.recovery-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.recovery-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.recovery-row small {
+  display: block;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.home-empty {
+  border-radius: 8px;
+  padding: 52px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border: 0;
+  background: var(--panel);
+  color: var(--muted);
+}
+.recovery-state {
+  font-size: 11px;
+  margin-left: 14px;
+  color: var(--muted);
+}
+.bundle-dialog {
+  max-width: 560px;
+}
+.bundle-dialog p {
+  line-height: 1.7;
+}
+.bundle-dialog input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+
+.recent-card:hover {
+  border-color: var(--border);
+}
+.home-welcome button {
+  padding-inline: 14px;
+  height: 34px;
+}
+.recent-card .home-actions button,
+.project-home .section-title button {
+  font-size: 12px;
+  background: transparent;
+  color: var(--secondary);
+}
+.home-empty .ui-icon {
+  width: 22px;
+  height: 22px;
+}

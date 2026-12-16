@@ -1,0 +1,83 @@
+:root {
+  color-scheme: dark;
+  --background: #121315;
+  --canvas: #16171a;
+  --monitor: #0c0c0c;
+  --panel: #1d1e21;
+  --surface: #242529;
+  --control: #303136;
+  --field: #17181b;
+  --hover: #383a40;
+  --pressed: #44464c;
+  --line: rgb(255 255 255 / 8%);
+  --border: rgb(255 255 255 / 14%);
+  --text: #eeeff2;
+  --secondary: #bec1c8;
+  --muted: #999da7;
+  --disabled: #797d86;
+  --accent: #ffc07b;
+  --on-accent: #281b0d;
+  --accent-hover: #ffcf99;
+  --selected: #39322b;
+  --focus: #ffd7ae;
+  --success: #80cfac;
+  --warning: #e9cd85;
+  --error: #ffaaa3;
+  --problem: #412b2e;
+  --scrim: rgb(6 7 9 / 68%);
+  --overlay: rgb(14 15 18 / 82%);
+  --font:
+    "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --meta: 11px;
+  --label: 12px;
+  --body: 13px;
+  --heading: 14px;
+  --title: 17px;
+  --s1: 2px;
+  --s2: 4px;
+  --s3: 6px;
+  --s4: 8px;
+  --s5: 12px;
+  --s6: 16px;
+  --s7: 20px;
+  --s8: 24px;
+  --s9: 32px;
+  --small: 4px;
+  --radius: 6px;
+  --dialog-radius: 10px;
+  --stroke: 1px;
+  --popover-shadow: 0 8px 26px #0006;
+  --dialog-shadow: 0 20px 72px #0008;
+  --icon-sm: 14px;
+  --icon: 16px;
+  --icon-lg: 18px;
+  --compact: 26px;
+  --regular: 30px;
+  --large: 34px;
+  --heading-height: 44px;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
+  --tap: 90ms;
+  --fast: 120ms;
+  --enter: 160ms;
+  --reveal: 190ms;
+  --z-shell: 500;
+  --z-modal: 1000;
+  --z-drag: 3000;
+  --z-notice: 5000;
+  --z-confirm: 10000;
+  --z-menu: 20000;
+  font: var(--body)/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  background: var(--background);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tap: 0ms;
+    --fast: 0ms;
+    --enter: 0ms;
+    --reveal: 0ms;
+  }
+}

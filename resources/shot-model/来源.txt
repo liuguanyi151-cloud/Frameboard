@@ -1,0 +1,11 @@
+TransNet V2 ONNX 模型
+
+原模型由 Tomáš Souček 和 Jakub Lokoč 发布。
+https://github.com/soCzech/TransNetV2
+https://arxiv.org/abs/2008.04838
+
+ONNX 版本取自 edgetools/transnetv2，固定修订为 4b2cef0e4f246904228785e9f0a693a2363e0a6b。
+https://huggingface.co/edgetools/transnetv2/tree/4b2cef0e4f246904228785e9f0a693a2363e0a6b
+SHA256 c4d54a682bace32f25136ef83ca2c9d403e8f8193775efeb995172a0d95a8e0c
+
+模型许可见 LICENSE.txt。推理由 ONNX Runtime 1.31.1 在本机执行，其许可证及第三方声明见 ONNXRuntime-LICENSE.txt 和 ONNXRuntime-ThirdPartyNotices.txt。

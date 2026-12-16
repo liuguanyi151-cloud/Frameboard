@@ -1,0 +1,4 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');const {pageScale,clampPage}=require('../desktop/canvas-view.mjs');
+test('整页适应同时受宽高约束，横竖页含说明均完整可见',()=>{for(const [w,h] of [[2400,1479],[2400,5400],[640,200]])for(const [vw,vh] of [[400,450],[820,480],[1400,700]]){const s=pageScale(w,h,vw,vh,'page');assert(w*s<=vw-32+1e-6);assert(h*s<=vh-58+1e-6);assert(s>0)}});
+test('适合宽度与手动缩放分离；自动适应允许低于10%',()=>{assert.equal(pageScale(2400,6000,832,600,'width'),1/3);assert(pageScale(16000,16000,400,400,'page')<.1);assert.equal(pageScale(2400,1400,400,400,'manual',50),.5);assert.equal(pageScale(2400,1400,1200,900,'manual',50),.5);assert.equal(pageScale(2400,1400,400,400,'manual',0),.1);assert.equal(pageScale(2400,1400,400,400,'manual',300),2)});
+test('分页减少、空故事版和越界页码钳制到有效页',()=>{assert.equal(clampPage(5,2),2);assert.equal(clampPage(-1,4),1);assert.equal(clampPage(3,0),1);assert.equal(clampPage(2,4),2)});
