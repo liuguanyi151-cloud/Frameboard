@@ -167,11 +167,13 @@ async function probe(file) {
   };
 }
 async function index(source, signal, progress) {
-  // Bound HEVC index decoding separately from playback and image extraction.
+  // Leave CPU headroom for playback, fingerprinting and foreground captures.
   const threads =
     source.codec === "hevc"
       ? Math.max(1, Math.min(3, Math.floor(os.availableParallelism() / 4)))
-      : 1;
+      : ["h264", "vp9", "vp8", "av1"].includes(source.codec)
+        ? Math.max(1, Math.min(4, Math.floor(os.availableParallelism() / 3)))
+        : 1;
   const samples = await sampleIndex(source, threads, signal, progress, run);
   if (samples) return finishIndex(source, samples);
   if (threads > 1) {
@@ -186,6 +188,7 @@ async function index(source, signal, progress) {
 }
 
 async function scanFrameIndex(source, signal, progress, threads) {
+  progress?.(0, "decode");
   const frames = [];
   let lastProgress = 0;
   let decodeError = false;
@@ -232,11 +235,11 @@ async function scanFrameIndex(source, signal, progress, threads) {
               key: fields.key_frame === "1",
             });
             if (
-              frames.length % 1000 === 0 &&
-              Date.now() - lastProgress >= 250
+              frames.length % 50 === 0 &&
+              Date.now() - lastProgress >= 350
             ) {
               lastProgress = Date.now();
-              progress?.(frames.length);
+              progress?.(frames.length, "decode");
             }
           }
         }

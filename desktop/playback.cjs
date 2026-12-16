@@ -5,6 +5,7 @@ const media = require("./media.cjs");
 const core = require("./core.cjs");
 const { prepareTimecodes } = require("./timecode.mjs");
 const { candidates, proxyMapping } = require("./presented-frame.cjs");
+const { presentationOrigin } = require("./presentation-origin.mjs");
 const sharp = require("sharp");
 const { CaptureReady } = require("./capture-ready.cjs");
 const { verifiedSources } = require("./source-verification.cjs");
@@ -170,9 +171,12 @@ class Playback {
         this.publish();
         return ticket;
       });
+    const report = (indexed, phase) => {
+      if (!signal.aborted) this.publish({ indexed, phase });
+    };
     const indexWork = cachedIndex
       ? null
-      : media.index(source, signal, (n) => this.publish({ indexed: n }));
+      : media.index(source, signal, report);
     const work = await Promise.allSettled([
       hashWork,
       indexWork || Promise.resolve(null),
@@ -197,9 +201,7 @@ class Playback {
     } else {
       this.frames =
         work[1].value ||
-        (await media.index(source, signal, (n) =>
-          this.publish({ indexed: n }),
-        ));
+        (await media.index(source, signal, report));
       const metadata = {
         startTime: source.startTime,
         duration: source.duration,
@@ -278,8 +280,9 @@ class Playback {
         (i) => mapping[i].index,
       );
     } else {
-      indices = candidates(frames, mediaTime, source.startTime || 0);
-      if (source.startTime) indices.push(...candidates(frames, mediaTime));
+      const origin = presentationOrigin(source.startTime, request.firstMediaTime);
+      indices = candidates(frames, mediaTime, origin ?? source.startTime ?? 0);
+      if (origin === null) indices.push(...candidates(frames, mediaTime));
       indices = [...new Set(indices)];
     }
     if (!indices.length) throw Error("播放器画面时间戳未匹配源帧，请重新定位");

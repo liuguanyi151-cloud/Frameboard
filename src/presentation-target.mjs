@@ -16,11 +16,13 @@ export function matchesPresentation(
   sessionId,
   copy,
   startTime = 0,
+  calibrated = false,
 ) {
   if (!snapshot || snapshot.sessionId !== sessionId || snapshot.proxy !== copy)
     return false;
   if (!expected) return Math.abs(snapshot.mediaTime - wanted) < 0.05;
-  return [snapshot.mediaTime - (copy ? 0 : startTime), snapshot.mediaTime].some(
+  const adjusted = snapshot.mediaTime - (copy ? 0 : startTime);
+  return (calibrated ? [adjusted] : [adjusted, snapshot.mediaTime]).some(
     (time) =>
       time >= expected.time - 0.000002 && time < expected.nextTime - 0.000002,
   );

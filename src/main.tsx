@@ -3,6 +3,7 @@ import { PlaybackStatus } from "./PlaybackStatus";
 import { LatestPosition, FrameStepper } from "./playback-control.mjs";
 import { resolveVisibleFrame } from "./presented-lock.mjs";
 import { playerTarget, matchesPresentation } from "./presentation-target.mjs";
+import { presentationOrigin } from "../desktop/presentation-origin.mjs";
 import {
   PlayerWaiters,
   waitForMedia,
@@ -277,6 +278,16 @@ function App() {
   const pendingProxy = useRef("");
   const audioCompatibilityRequested = useRef("");
   const targetFrame = useRef<number | null>(null);
+  const firstPaint = useRef<{sessionId: string; time: number} | null>(null);
+  const firstMediaTime = () => {
+    const paint = firstPaint.current;
+    return paint && paint.sessionId === ref.current.source?.sessionId
+      ? paint.time : undefined;
+  };
+  const origin = () => presentationOrigin(ref.current.source?.startTime, firstMediaTime());
+  const playerOffset = () => origin() ?? ref.current.source?.startTime ?? 0;
+  const [indexStatus, setIndexStatus] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const stepResolution = useRef<Promise<number | null> | null>(null);
   const playIntent = useRef(false);
   const presented = useRef<{
@@ -706,6 +717,7 @@ function App() {
       preserveStep = false,
     ) => {
       if (!preserveStep) stepper.current.reset();
+      positionPending.current = null;
       playSequence.current++;
       playIntent.current = false;
       playingRef.current = false;
@@ -714,6 +726,7 @@ function App() {
       fastQueue.current?.invalidate();
       const id = ++seekId.current;
       const sessionId = ref.current.source?.sessionId;
+      setUnconfirmed(false);
       if (request.time !== undefined) {
         targetTime.current = request.time;
         setTime(request.time);
@@ -844,7 +857,7 @@ function App() {
       const wanted = playerTarget(
         t,
         v.duration,
-        ref.current.source?.startTime || 0,
+        playerOffset(),
         !!proxyRef.current,
       );
       if (!(await seekMedia(v, wanted, { signal: currentSignal })))
@@ -866,7 +879,7 @@ function App() {
       let wanted = playerTarget(
         t,
         v.duration,
-        ref.current.source?.startTime || 0,
+        playerOffset(),
         usingCopy,
       );
       const expected =
@@ -886,7 +899,7 @@ function App() {
       wanted = playerTarget(
         seekTime,
         v.duration,
-        ref.current.source?.startTime || 0,
+        playerOffset(),
         usingCopy,
       );
       if (
@@ -899,17 +912,23 @@ function App() {
       // produce another frame callback until the user moves again. Check the
       // always-on observer AFTER that await, before waiting for a new callback.
       const lastPresented = presented.current;
+      // A second seek inside an already painted frame needlessly restarts
+      // decoding from its GOP. Only reuse a verified, unambiguous interval.
+      const alreadyInside = expected && !usingCopy && origin() !== null &&
+        v.currentTime >= expected.time + playerOffset() &&
+        v.currentTime < expected.nextTime + playerOffset();
       if (
         v.readyState >= 2 &&
         !v.seeking &&
-        Math.abs(v.currentTime - wanted) <= 0.001 &&
+        (alreadyInside || Math.abs(v.currentTime - wanted) <= 0.001) &&
         matchesPresentation(
           lastPresented,
           wanted,
           expected,
           sessionId,
           usingCopy,
-          ref.current.source?.startTime || 0,
+          playerOffset(),
+          origin() !== null,
         )
       )
         return lastPresented;
@@ -936,7 +955,8 @@ function App() {
               expected,
               sessionId,
               usingCopy,
-              ref.current.source?.startTime || 0,
+              playerOffset(),
+              origin() !== null,
             );
           return !!(
             inExpected ||
@@ -967,7 +987,8 @@ function App() {
           expected,
           sessionId,
           usingCopy,
-          ref.current.source?.startTime || 0,
+          playerOffset(),
+          origin() !== null,
         )
       ) {
         controller.abort();
@@ -1049,18 +1070,25 @@ function App() {
     const id = ++seekId.current;
     const f = await resolveVisibleFrame(
       image,
-      (request: any) => api.resolvePresented(request),
+      (request: any) => api.resolvePresented({ ...request, firstMediaTime: firstMediaTime() }),
       samplePlayer,
       () =>
         id === seekId.current &&
         image.sessionId === ref.current.source?.sessionId,
-    );
+    ).catch((error: Error) => {
+      if (id !== seekId.current || image.sessionId !== ref.current.source?.sessionId)
+        return null;
+      setUnconfirmed(true);
+      setClockFrame(null);
+      throw error;
+    });
     if (
       !f ||
       id !== seekId.current ||
       image.sessionId !== ref.current.source?.sessionId
     )
       return null;
+    setUnconfirmed(false);
     targetFrame.current = f.index;
     targetTime.current = f.time;
     setTime(f.time);
@@ -1120,6 +1148,9 @@ function App() {
     stepper.current.reset();
     targetFrame.current = null;
     if (!dragging.current) {
+      setUnconfirmed(false);
+      setClockFrame(null);
+      positionPending.current = null;
       fastQueue.current?.invalidate();
       playSequence.current++;
       seekId.current++;
@@ -1135,12 +1166,27 @@ function App() {
     if (final) {
       playSequence.current++;
       fastQueue.current?.invalidate();
+      const token = playSequence.current;
+      let confirming = false;
       const work = presentPosition(t, true)
+        .catch((error: Error) => {
+          // A slow seek can complete after the rVFC deadline. Recheck the
+          // always-on observer once before asking for another interaction.
+          if (token === playSequence.current && error.message === "等待视频画面超时")
+            return presentPosition(t, true);
+          throw error;
+        })
         .then((image: any) => {
+          if (token !== playSequence.current) return null;
           if (!image) throw Error("播放器尚未呈现目标画面，当前源帧待确认");
+          confirming = true;
           return lockPresented(image);
         })
         .catch((error: Error) => {
+          if (positionPending.current !== work || dragging.current ||
+              (!confirming && token !== playSequence.current)) return null;
+          setUnconfirmed(true);
+          setClockFrame(null);
           setMessage(error.message || "正在定位，尚未确认源帧");
           return null;
         });
@@ -1209,6 +1255,9 @@ function App() {
     setHoldUrl("");
     targetFrame.current = null;
     presented.current = null;
+    firstPaint.current = null;
+    setIndexStatus("");
+    setUnconfirmed(false);
     positionPending.current = null;
     clockRequest.current++;
     setCaptureNotice(null);
@@ -1592,6 +1641,7 @@ function App() {
       });
     } else {
       playIntent.current = true;
+      setUnconfirmed(false);
       stepper.current.reset();
       if (scrubTimer.current) clearTimeout(scrubTimer.current);
       if (fastTimer.current) clearTimeout(fastTimer.current);
@@ -1660,6 +1710,13 @@ function App() {
           e.sessionId === ref.current.source?.sessionId
         ) {
           const wasReady = ref.current.source?.indexState === "ready";
+          if (e.source.indexState !== "loading") setIndexStatus("");
+          else if (e.phase) {
+            const count = Number(e.indexed).toLocaleString("zh-CN");
+            setIndexStatus(e.phase === "edges" ? "正在核验首尾帧"
+              : e.phase === "samples" ? `已扫描 ${count} 个样本`
+              : e.indexed ? `已解析 ${count} 帧` : "");
+          }
           const next = {
             ...ref.current,
             source: {
@@ -1684,8 +1741,14 @@ function App() {
             !playingRef.current &&
             !dragging.current
           ) {
-            if (presented.current?.sessionId === e.sessionId)
-              void lockPresented(presented.current).catch((error: Error) =>
+            if (positionPending.current) return;
+            const paint = presented.current;
+            // The first unseeked picture used to calibrate the clock must
+            // not overwrite a nonzero position being restored from disk.
+            const restoring = targetTime.current > 0 && paint?.presentedFrames === 1 &&
+              Math.abs(paint.mediaTime - (paint.proxy ? 0 : playerOffset())) <= 0.000002;
+            if (paint?.sessionId === e.sessionId && !restoring)
+              void lockPresented(paint).catch((error: Error) =>
                 setMessage(error.message),
               );
             else void seek({ time: targetTime.current });
@@ -1726,7 +1789,7 @@ function App() {
         const proxy = usingCopy;
         const t = Math.max(
           0,
-          metadata.mediaTime - (proxy ? 0 : ref.current.source?.startTime || 0),
+          metadata.mediaTime - (proxy ? 0 : playerOffset()),
         );
         targetTime.current = t;
         // Keep exact presentation in refs; update the React workspace at most 12.5 Hz.
@@ -1747,6 +1810,7 @@ function App() {
             .resolvePresented({
               sessionId,
               mediaTime: metadata.mediaTime,
+              firstMediaTime: firstMediaTime(),
               proxy,
             })
             .then((f: any) => {
@@ -2419,7 +2483,7 @@ function App() {
                         ? "精确帧已就绪"
                         : source.indexState === "error"
                           ? "索引准备失败"
-                          : "正在准备帧索引 · 可播放和拖动浏览"}{" "}
+                          : `准备帧索引 · ${indexStatus || "可播放和拖动浏览"}`}{" "}
                     ·{" "}
                     {!source.available
                       ? "已有图片可离线导出"
@@ -2499,7 +2563,26 @@ function App() {
                     ref={video}
                     src={proxy || source.url || undefined}
                     className={playing || !frame?.url ? "show" : "hide"}
-                    onLoadedMetadata={() => {
+                    onLoadedMetadata={async (event) => {
+                      const el = event.currentTarget;
+                      const token = playSequence.current;
+                      // Observe the native first picture before restoring a saved
+                      // position. Never learn an origin from a scrub or a proxy.
+                      if (!proxy && source.startTime && source.sessionId &&
+                          firstMediaTime() === undefined && !el.seeking && !el.played.length) {
+                        const controller = playerWaiters.current.create();
+                        const cancel = () => controller.abort();
+                        el.addEventListener("seeking", cancel, { once: true });
+                        const first = await waitForPresented(el, () => true,
+                          {signal: controller.signal, timeout: 500}).catch(() => null);
+                        el.removeEventListener("seeking", cancel);
+                        playerWaiters.current.finish(controller);
+                        if (video.current !== el || ref.current.source?.sessionId !== source.sessionId ||
+                            proxyRef.current || token !== playSequence.current) return;
+                        if (first?.presentedFrames === 1 && !el.seeking &&
+                            presentationOrigin(source.startTime, first.mediaTime) !== null)
+                          firstPaint.current = {sessionId: source.sessionId, time: first.mediaTime};
+                      }
                       void locatePlayer(
                         targetTime.current,
                         playSequence.current,
@@ -2547,6 +2630,10 @@ function App() {
                   <div className="frame-tag">
                     {playing
                       ? "连续预览"
+                      : unconfirmed
+                        ? <button onClick={() => scrub(targetTime.current, true)}>
+                            画面未确认 · 重新定位
+                          </button>
                       : frame
                         ? `源解码帧 ${frame.index}${frame.fallback ? " · 已回退校准" : !frame.url ? " · 播放器画面" : ""}`
                         : "快速预览 · 等待源帧确认"}
@@ -2683,7 +2770,7 @@ function App() {
                     <button
                       className="primary"
                       disabled={
-                        source.indexState !== "ready" || !source.available
+                        source.indexState !== "ready" || !source.available || unconfirmed
                       }
                       onClick={() => void capture()}
                     >
@@ -2691,7 +2778,7 @@ function App() {
                     </button>
                     <button
                       disabled={
-                        source.indexState !== "ready" || !source.available
+                        source.indexState !== "ready" || !source.available || unconfirmed
                       }
                       onClick={() => void capture(true)}
                     >
@@ -4164,7 +4251,7 @@ function App() {
         ) : (
           <span>
             {source
-              ? `${frameCount} 个实际帧 · ${source.endTimecode || tc(source.duration)}`
+              ? `${source.indexState === "ready" ? frameCount + " 个实际帧" : indexStatus || "帧数待确认"} · ${source.endTimecode || tc(source.duration)}`
               : "镜序 Frameboard"}
             <span className="footer-sep">/</span>本地处理
           </span>

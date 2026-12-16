@@ -24,13 +24,13 @@ function matchesDecoded(frame, decoded) {
 }
 
 async function sampleIndex(source, threads, signal, progress, run) {
-  // Ordinary HEVC-in-MP4 samples each represent one picture. Use their
+  // Ordinary progressive AVC/HEVC MP4 samples each represent one picture. Use their
   // composition timestamps for display order, and verify every seek anchor.
   if (
-    source.codec !== "hevc" ||
+    !["h264", "hevc"].includes(source.codec) ||
     !(source.duration >= 60) ||
     !Number.isSafeInteger(source.size) ||
-    (source.startTime ?? 0) !== 0 ||
+    (source.startTime ?? 0) < 0 ||
     !source.fps ||
     source.fps !== source.nominalFps ||
     ![".mp4", ".mov", ".m4v"].includes(path.extname(source.path).toLowerCase())
@@ -129,7 +129,7 @@ async function sampleIndex(source, threads, signal, progress, run) {
             time,
             key: packet.flags === "K__",
           });
-          if (frames.length % 5000 === 0) progress?.(frames.length);
+          if (frames.length % 1000 === 0) progress?.(frames.length, "samples");
         },
       },
     );
@@ -140,11 +140,14 @@ async function sampleIndex(source, threads, signal, progress, run) {
       !format?.format_name?.split(",").includes("mov") ||
       !stream ||
       Number(stream.index) !== source.stream ||
-      stream.codec_name !== "hevc" ||
-      !["hvc1", "hev1"].includes(stream.codec_tag_string) ||
-      !["Main", "Main 10"].includes(stream.profile) ||
+      stream.codec_name !== source.codec ||
+      (source.codec === "h264"
+        ? stream.codec_tag_string !== "avc1" ||
+          !["High", "Main", "Constrained Baseline", "Baseline"].includes(stream.profile)
+        : !["hvc1", "hev1"].includes(stream.codec_tag_string) ||
+          !["Main", "Main 10"].includes(stream.profile)) ||
       stream.field_order !== "progressive" ||
-      stream.start_pts !== "0" ||
+      !Number.isSafeInteger(Number(stream.start_pts)) ||
       stream.time_base !== source.timeBase ||
       Number(stream.nb_frames) !== frames.length ||
       Number(stream.duration_ts) !== frames.length * duration
@@ -152,9 +155,11 @@ async function sampleIndex(source, threads, signal, progress, run) {
       return null;
 
     frames.sort((a, b) => Number(a.pts) - Number(b.pts));
+    if (Math.abs(frames[0].time - (source.startTime ?? 0)) > 0.000002)
+      return null;
     for (const [index, frame] of frames.entries()) {
       // Gaps, duplicate timestamps and edits need a full decode scan.
-      if (Number(frame.pts) !== index * duration) return null;
+      if (Number(frame.pts) !== Number(stream.start_pts) + index * duration) return null;
       frame.index = index;
     }
     const keys = frames.filter((frame) => frame.key);
@@ -171,6 +176,7 @@ async function sampleIndex(source, threads, signal, progress, run) {
     const tail = frames.slice(lastKey.index);
     if (tail.length > 512) return null;
     const edges = [];
+    progress?.(frames.length, "edges");
     await run(
       "ffprobe",
       [
