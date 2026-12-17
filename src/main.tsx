@@ -4,6 +4,7 @@ import { LatestPosition, FrameStepper } from "./playback-control.mjs";
 import { resolveVisibleFrame } from "./presented-lock.mjs";
 import { playerTarget, matchesPresentation } from "./presentation-target.mjs";
 import { presentationOrigin } from "../desktop/presentation-origin.mjs";
+import { ScrubDecoder } from "./scrub-decoder.mjs";
 import {
   PlayerWaiters,
   waitForMedia,
@@ -278,6 +279,11 @@ function App() {
   const pendingProxy = useRef("");
   const audioCompatibilityRequested = useRef("");
   const targetFrame = useRef<number | null>(null);
+  const scrubCanvas = useRef<HTMLCanvasElement>(null);
+  const scrubEngine = useRef<{
+    sessionId: string;
+    decoder: ScrubDecoder;
+  } | null>(null);
   const firstPaint = useRef<{sessionId: string; time: number} | null>(null);
   const firstMediaTime = () => {
     const paint = firstPaint.current;
@@ -303,6 +309,69 @@ function App() {
   proxyRef.current = proxy;
   const board = p.boards.find((b) => b.id === bid) || p.boards[0],
     source = p.source;
+  useEffect(() => {
+    const sessionId = source?.sessionId;
+    if (
+      !sessionId ||
+      tab !== "video" ||
+      proxy ||
+      !source.available ||
+      source.indexState !== "ready" ||
+      source.codec !== "h264" ||
+      !window.VideoDecoder
+    )
+      return;
+    let disposed = false;
+    void api
+      .scrubTrack(sessionId)
+      .then(async (track: any) => {
+        if (disposed || !track) return;
+        const decoder = await ScrubDecoder.create(track, source.url);
+        if (!decoder) return;
+        if (disposed) decoder.close();
+        else scrubEngine.current = { sessionId, decoder };
+      })
+      .catch(() => {
+        /* Original player remains available. */
+      });
+    return () => {
+      disposed = true;
+      scrubEngine.current?.decoder.close();
+      scrubEngine.current = null;
+      setFrame((old) => (old?.surface ? null : old));
+    };
+  }, [
+    tab,
+    proxy,
+    source?.available,
+    source?.sessionId,
+    source?.indexState,
+    source?.codec,
+  ]);
+  const paintScrub = (f: PreviewFrame, confirmed: boolean) => {
+    const engine = scrubEngine.current;
+    if (
+      !engine ||
+      !scrubCanvas.current ||
+      engine.sessionId !== f.sessionId ||
+      f.sessionId !== ref.current.source?.sessionId ||
+      proxyRef.current ||
+      !engine.decoder.paint(f.index, scrubCanvas.current, confirmed)
+    )
+      return false;
+    setHoldUrl("");
+    setFrame({ ...f, sourceId: ref.current.source.id, url: "", surface: true });
+    if (confirmed) {
+      visibleSequence.current = seekId.current;
+      targetFrame.current = f.index;
+      targetTime.current = f.time;
+      setClockFrame({ index: f.index, time: f.time, sessionId: f.sessionId });
+      setTime(f.time);
+      setUnconfirmed(false);
+      setMessage(`已确认源帧 ${f.index}`);
+    }
+    return true;
+  };
   const needsCompatibleAudio = source?.audioTrack?.needsCompatibility === true;
   const audioPreparationLabel =
     source?.proxyPhase === "cache"
@@ -743,6 +812,16 @@ function App() {
         targetFrame.current = resolved.index;
         targetTime.current = resolved.time;
         setTime(resolved.time);
+        const engine = scrubEngine.current;
+        if (engine && engine.sessionId === sessionId && !proxyRef.current) {
+          const available = await engine.decoder.request(resolved.index);
+          if (
+            id !== seekId.current ||
+            sessionId !== ref.current.source?.sessionId
+          )
+            return null;
+          if (available && paintScrub(resolved, true)) return resolved;
+        }
         const result: PreviewFrame | null = await api.precisePreview({
           index: resolved.index,
           sessionId,
@@ -867,7 +946,7 @@ function App() {
       if (own) playerWaiters.current.finish(own);
     }
   };
-  const presentPosition = async (t: number, strict = false) => {
+  const presentPosition = async (t: number, strict = false, nativeOnly = false) => {
     const v = video.current;
     if (!v) throw Error("播放器未就绪");
     const controller = playerWaiters.current.create(),
@@ -882,10 +961,34 @@ function App() {
         playerOffset(),
         usingCopy,
       );
+      const engine =
+        !nativeOnly &&
+        !usingCopy &&
+        scrubEngine.current?.sessionId === sessionId &&
+        !scrubEngine.current.decoder.failed
+          ? scrubEngine.current.decoder
+          : null;
       const expected =
-        strict && ref.current.source?.indexState === "ready"
+        (strict || engine) && ref.current.source?.indexState === "ready"
           ? await api.resolvePosition({ time: t, floor: true, sessionId })
           : null;
+      if (signal.aborted || token !== playSequence.current) return null;
+      if (engine && expected && (await engine.request(expected.index))) {
+        if (signal.aborted || token !== playSequence.current) return null;
+        // The single running job can finish while the pointer is still moving.
+        // Sample that image during this drag only. Release invalidates both
+        // the signal and token before confirming the final frame.
+        if (paintScrub(expected, strict)) {
+          if (!strict) return null;
+          return {
+            surfaceFrame: expected,
+            sessionId,
+            proxy: false,
+            mediaTime: expected.time + playerOffset(),
+            presentedFrames: 0,
+          };
+        }
+      }
       // Container duration may include an audio tail after the final video
       // frame. Seek into the actual last frame, not that frame-less tail.
       const seekTime =
@@ -1152,6 +1255,14 @@ function App() {
       setClockFrame(null);
       positionPending.current = null;
       fastQueue.current?.invalidate();
+      // Coalesce the first pointer movements before feeding a whole GOP.
+      // Pointer-up bypasses this delay and uses the final source index.
+      if (
+        scrubEngine.current &&
+        !scrubEngine.current.decoder.failed &&
+        fastQueue.current
+      )
+        fastQueue.current.last = performance.now();
       playSequence.current++;
       seekId.current++;
       void api.cancelPreview();
@@ -1179,6 +1290,7 @@ function App() {
         .then((image: any) => {
           if (token !== playSequence.current) return null;
           if (!image) throw Error("播放器尚未呈现目标画面，当前源帧待确认");
+          if(image.surfaceFrame) return image.surfaceFrame;
           confirming = true;
           return lockPresented(image);
         })
@@ -1476,6 +1588,7 @@ function App() {
       playing ||
       busy ||
       !frame ||
+      clockFrame?.index !== frame.index ||
       source?.indexState !== "ready" ||
       source.proxyState === "loading"
     )
@@ -1512,6 +1625,7 @@ function App() {
     busy,
     frame?.index,
     frame?.sessionId,
+    clockFrame?.index,
     source?.indexState,
     source?.proxyState,
   ]);
@@ -1528,7 +1642,7 @@ function App() {
       positionPending.current ||
       stepResolution.current ||
       holdUrl ||
-      (!frame?.url && player?.seeking)
+      (!frame?.url && !frame?.surface && player?.seeking)
     )
       throw Error("画面正在定位，请等待中央预览就绪后重试。");
     let index: number;
@@ -1654,6 +1768,15 @@ function App() {
           seekId.current++;
           void api.cancelPreview();
           setBusy(false);
+          scrubEngine.current?.decoder.cancel();
+          if (
+            (scrubCanvas.current && !scrubCanvas.current.hidden) ||
+            (pending && scrubEngine.current)
+          ) {
+            const paint = await presentPosition(targetTime.current, true, true);
+            if (paint) presented.current = paint;
+            return { token, valid: !!paint };
+          }
           return {
             token,
             valid: await locatePlayer(targetTime.current, token),
@@ -1900,7 +2023,7 @@ function App() {
   ];
   const holdPlayer = () => {
     const v = video.current;
-    if (!v || v.readyState < 2 || (!playingRef.current && frame?.url)) return;
+    if (!v || v.readyState < 2 || (!playingRef.current && (frame?.url || frame?.surface))) return;
     try {
       const canvas = document.createElement("canvas");
       canvas.width = v.videoWidth;
@@ -2553,7 +2676,7 @@ function App() {
                 )}
                 <div
                   className="player"
-                  data-display={frame?.url ? "image" : "video"}
+                  data-display={frame?.surface && !playing ? "surface" : frame?.url ? "image" : "video"}
                 >
                   <video
                     key={source.sessionId || source.id}
@@ -2592,10 +2715,11 @@ function App() {
                             playingRef.current = true;
                             setPlaying(true);
                             void video.current?.play();
-                          } else if (valid && proxyRef.current && !frame?.url) {
+                          } else if (valid && !frame?.url && (proxyRef.current ||
+                            (targetFrame.current!==null && !frame))) {
                             // Release the hold image only after the new proxy has
                             // actually presented its matching paused frame.
-                            void presentPosition(targetTime.current, true)
+                            void presentPosition(targetTime.current, true, true)
                               .then((image) =>
                                 !playIntent.current
                                   ? lockPresented(image)
@@ -2621,6 +2745,8 @@ function App() {
                       else setMessage("末尾画面尚未确认源帧");
                     }}
                   />
+                  <canvas ref={scrubCanvas} hidden={playing || !frame?.surface}
+                    aria-label="原尺寸定位画面" data-index={frame?.surface ? frame.index : undefined}/>
                   {!playing && frame?.url && (
                     <img src={frame.url} alt="当前精确解码帧" />
                   )}
@@ -2634,6 +2760,8 @@ function App() {
                         ? <button onClick={() => scrub(targetTime.current, true)}>
                             画面未确认 · 重新定位
                           </button>
+                      : dragging.current
+                        ? "拖动预览"
                       : frame
                         ? `源解码帧 ${frame.index}${frame.fallback ? " · 已回退校准" : !frame.url ? " · 播放器画面" : ""}`
                         : "快速预览 · 等待源帧确认"}

@@ -766,6 +766,7 @@ handle("seek", async (request) => {
 });
 handle("resolvePosition", (request) => playback.resolve(request));
 handle("resolvePresented", (request) => playback.resolvePresented(request));
+handle("scrubTrack", (sessionId) => playback.scrubTrack(sessionId), false);
 handle("resolveTimecode", (sessionId, text, allowEnd = false) => {
   playback.check(sessionId);
   return parseTimecode(

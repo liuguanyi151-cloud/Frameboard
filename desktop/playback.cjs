@@ -6,6 +6,7 @@ const core = require("./core.cjs");
 const { prepareTimecodes } = require("./timecode.mjs");
 const { candidates, proxyMapping } = require("./presented-frame.cjs");
 const { presentationOrigin } = require("./presentation-origin.mjs");
+const { buildScrubTrack } = require("./scrub-track.cjs");
 const sharp = require("sharp");
 const { CaptureReady } = require("./capture-ready.cjs");
 const { verifiedSources } = require("./source-verification.cjs");
@@ -44,6 +45,7 @@ class Playback {
     ]);
     this.proxyPromise = null;
     this.proxyMapping = null;
+    this.trackPromise = null;
     this.source = null;
     this.sessionId = null;
   }
@@ -261,6 +263,19 @@ class Playback {
       nextTime: this.frames[n + 1]?.time ?? this.source.duration,
       sessionId: this.sessionId,
     };
+  }
+  async scrubTrack(sessionId) {
+    if (!sessionId) return null;
+    this.check(sessionId);
+    this.trackPromise ??= buildScrubTrack(
+      this.source,
+      this.frames,
+      this.controller.signal,
+      media.run,
+    ).catch(() => null);
+    const track = await this.trackPromise;
+    this.check(sessionId);
+    return track;
   }
   async resolvePresented(request) {
     this.check(request.sessionId);

@@ -93,6 +93,7 @@ export type Source = {
   url: string;
 };
 export type PreviewFrame = {
+  surface?: boolean;
   index: number;
   time: number;
   pts: string;

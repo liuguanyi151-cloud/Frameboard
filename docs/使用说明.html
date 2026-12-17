@@ -1,5 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>镜序 Frameboard 使用说明</title><style>body{background:#171d1f;color:#dce5e4;font:16px/1.8 "Microsoft YaHei",sans-serif;max-width:960px;margin:40px auto;padding:24px}pre{white-space:pre-wrap;font:inherit}</style><h1>镜序 Frameboard · 本地使用说明</h1><pre># 镜序 Frameboard
 
+## 1.0.43 原画定位与往返拖动
+
+已核验的部分 H.264 原片可直接读取目标帧及其依赖的压缩数据，优先使用硬件解码。拖动时可浏览中间画面，松手后以最终确认的源帧为准。反复查看最近的落点会复用原尺寸画面。首次跳到距离关键帧很远的位置仍可能需要等待。
+
+无需打开兼容封装或生成低分辨率副本。当前视频的画面缓存最多保留 32 张，按内存情况限制在 256 MiB 以内。切换素材时释放。旋转、HDR、重复时间戳、硬件不支持等情况沿用原播放器路径。正式截帧继续从原片生成。
+
 ## 1.0.42 视频准备与定位
 
 首次导入时，可先播放和浏览。视频上方显示扫描、首尾核验或逐帧解析进度。符合条件的 H.264 和 HEVC 素材会使用快速索引，若校验未通过会自动改为完整解析。显示「精确帧已就绪」后即可截取。

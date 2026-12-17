@@ -124,6 +124,7 @@ async function sampleIndex(source, threads, signal, progress, run) {
             index: 0,
             pts: packet.pts,
             pos: packet.pos,
+            ...(source.codec === "h264" ? { packetSize: size } : {}),
             // Packet DTS has different semantics from decoder pkt_dts.
             dts: null,
             time,

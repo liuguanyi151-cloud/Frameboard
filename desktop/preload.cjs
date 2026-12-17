@@ -23,6 +23,7 @@ const methods = [
   "seek",
   "resolvePosition",
   "resolvePresented",
+  "scrubTrack",
   "resolveTimecode",
   "formatPositions",
   "precisePreview",

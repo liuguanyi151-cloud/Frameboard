@@ -61,6 +61,7 @@
   overflow: hidden;
   background: var(--monitor);
 }
+.player canvas,
 .player img,
 .player video {
   width: 100%;
@@ -71,6 +72,7 @@
   position: absolute;
   visibility: visible;
 }
+.player canvas,
 .player img {
   position: absolute;
   inset: 0;
