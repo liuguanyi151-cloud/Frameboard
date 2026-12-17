@@ -258,12 +258,19 @@ export function BoardCanvas({
                                 </span>
                               </div>
                               <div className="card-caption">
-                                <span
-                                  className={item.note ? "" : "empty-note"}
+                                <button
+                                  className={"card-note" + (item.note ? "" : " empty-note")}
+                                  aria-label={`编辑图片 ${record!.index + 1} 备注`}
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    if (e.ctrlKey || e.metaKey) return;
+                                    e.stopPropagation();
+                                    onAction(item.id, "note");
+                                  }}
                                   title={item.note || "添加画面备注"}
                                 >
-                                  {item.note || "添加画面备注…"}
-                                </span>
+                                  {item.note || "添加备注"}
+                                </button>
                                 <div
                                   onPointerDown={(e) => e.stopPropagation()}
                                   onClick={(e) => e.stopPropagation()}

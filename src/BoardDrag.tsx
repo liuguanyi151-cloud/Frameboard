@@ -177,6 +177,7 @@ export function useBoardDrag(
 
 export function CandidateTray({
   assets,
+  showNames,
   selected,
   used,
   onSelect,
@@ -189,6 +190,7 @@ export function CandidateTray({
   onQuery,
 }: {
   assets: Asset[];
+  showNames: boolean;
   selected: string[];
   used: Set<string>;
   onSelect: (a: Asset, e: React.MouseEvent) => void;
@@ -217,7 +219,7 @@ export function CandidateTray({
     setScroll(0);
   }, [filter, query]);
   const cardWidth = Math.max(1, (width - 8) / 2),
-    row = Math.ceil(((cardWidth - 8) * 9) / 16) + 76,
+    row = Math.ceil(((cardWidth - 6) * 9) / 16) + (showNames ? 66 : 50),
     rows = Math.ceil(assets.length / 2),
     startRow = Math.max(
       0,
@@ -288,7 +290,8 @@ export function CandidateTray({
               }}
               role="button"
               tabIndex={0}
-              aria-label={`查看 ${format(a.time, a.index, a.sourceId)}，源帧 ${a.index}`}
+              title={a.sourceName}
+              aria-label={`查看 ${format(a.time, a.index, a.sourceId)}，源帧 ${a.index}${used.has(a.id) ? "，已使用" : ""}`}
               aria-pressed={selection.has(a.id)}
               onDoubleClick={() => onPreview(a)}
               onKeyDown={(e) => {
@@ -315,10 +318,9 @@ export function CandidateTray({
                 <span title={format(a.time, a.index, a.sourceId)}>
                   {format(a.time, a.index, a.sourceId)}
                 </span>
-                <small title={a.sourceName}>
-                  {a.sourceName || "源视频"} · 帧 {a.index}
-                </small>
-                {used.has(a.id) && <b>已使用</b>}
+                <small title={"源帧 " + a.index}>源帧 {a.index}</small>
+                {showNames && <small title={a.sourceName}>{a.sourceName || "源视频"}</small>}
+                {used.has(a.id) && <b title="当前故事版已使用">已使用</b>}
               </div>
             </div>
           ))}

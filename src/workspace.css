@@ -82,8 +82,7 @@
 .player video.show {
   display: block;
 }
-.frame-tag,
-.processing {
+.frame-tag {
   position: absolute;
   padding: 3px 7px;
   border-radius: var(--small);
@@ -94,10 +93,6 @@
 .frame-tag {
   left: 10px;
   bottom: 10px;
-}
-.processing {
-  top: 10px;
-  right: 10px;
 }
 .playback-health {
   font-size: var(--meta);
@@ -406,6 +401,32 @@
   height: 44px;
   padding-top: 20px;
   font: 11px var(--mono);
+}
+.single-source .thumbnail {
+  height: calc(100% - 24px);
+}
+.single-source .card-meta {
+  height: 24px;
+  padding: 0 18px 0 0;
+  gap: 4px;
+}
+.single-source .card-meta > span {
+  top: 5px;
+  left: auto;
+  right: 4px;
+  bottom: auto;
+  background: var(--overlay);
+  color: var(--secondary);
+  border-radius: 3px;
+  padding: 1px 4px;
+  pointer-events: none;
+}
+.single-source .used {
+  top: auto;
+  bottom: 4px;
+}
+.single-source .card-meta button {
+  bottom: 3px;
 }
 .card-meta > span {
   position: absolute;

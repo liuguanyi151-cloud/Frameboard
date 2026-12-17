@@ -221,6 +221,7 @@ export function AppHeader({
   redo,
   canUndo,
   canRedo,
+  exportButton,
 }: {
   tab: string;
   setTab: (s: string) => void;
@@ -231,6 +232,7 @@ export function AppHeader({
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
+  exportButton: {label:string;disabled:boolean;execute:()=>void};
 }) {
   return (
     <header className="app-header">
@@ -276,9 +278,10 @@ export function AppHeader({
           disabled={disabled}
           onClick={onSave}
         />
-        <button className="primary" onClick={() => setTab("export")}>
+        <button className="primary" disabled={exportButton.disabled}
+          onClick={exportButton.execute}>
           <Icon name="export" />
-          导出故事版
+          {exportButton.label}
         </button>
       </div>
     </header>

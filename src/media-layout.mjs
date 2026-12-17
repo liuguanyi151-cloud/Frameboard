@@ -1,5 +1,5 @@
-/** Virtual rows share the same 16:9 image height and 44px metadata area. */
-export function candidateLayout(width, height, thumbSize, scroll, count) {
+/** The source row is only needed when comparing videos. */
+export function candidateLayout(width, height, thumbSize, scroll, count, showSource = true) {
   const gutter = 8;
   const cols = Math.max(
     1,
@@ -9,7 +9,7 @@ export function candidateLayout(width, height, thumbSize, scroll, count) {
     ),
   );
   const cardWidth = Math.max(1, (width + gutter) / cols - gutter);
-  const rowH = Math.ceil((cardWidth * 9) / 16) + 54;
+  const rowH = Math.ceil((cardWidth * 9) / 16) + (showSource ? 54 : 34);
   const rows = Math.ceil(count / cols);
   const firstVisible = Math.min(
     Math.floor(scroll / rowH),

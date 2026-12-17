@@ -57,6 +57,8 @@ import { AppHeader, Icon, Menu, PropertyGroup } from "./Design";
 import { filterCandidates } from "../desktop/candidate-filter.mjs";
 import { PanelDivider } from "./BoardCanvas";
 import { BoardCanvas } from "./CardCanvas";
+import { ExportPanel } from "./ExportPanel";
+import { exportAction, visibleSelection, rangeSelection, historyMessage, multipleSources } from "./workspace-actions.mjs";
 import { ExportPreview } from "./ExportPreview";
 import { CandidateTray, useBoardDrag } from "./BoardDrag";
 import {
@@ -110,6 +112,7 @@ const clone = <T,>(x: T): T => structuredClone(x);
 type EditSnapshot = Pick<Project, "title" | "boards" | "markers"> & {
   ranges: Record<string, number[]>;
   hiddenIds: string[];
+  action?: string;
 };
 const snapshot = (p: Project): EditSnapshot => ({
   title: p.title,
@@ -239,11 +242,8 @@ function App() {
       value: string;
       action: (v: string) => void;
     } | null>(null),
-    [output, setOutput] = useState(""),
-    [format, setFormat] = useState("png"),
-    [quality, setQuality] = useState(92),
-    [scale, setScale] = useState(1),
-    [originals, setOriginals] = useState(false),
+    [singleExport, setSingleExport] = useState(false),
+    [recentAdd, setRecentAdd] = useState<string[]>([]),
     [saveLabel, setSaveLabel] = useState("尚未保存"),
     [rev, setRev] = useState(0);
   const ref = useRef(p),
@@ -702,28 +702,38 @@ function App() {
     videoSort,
     p.sources,
   ]);
+  const showVideoNames = useMemo(() => multipleSources(videoCandidate), [videoCandidate]);
+  const showBoardNames = useMemo(() => multipleSources(visibleCandidate), [visibleCandidate]);
+  const exportAssets = useMemo(() => tab === "export" && selectedIds.size
+    ? p.assets.filter(a => !a.hidden && selectedIds.has(a.id)) : [], [tab, p.assets, selectedIds]);
+  const exportImages = tab === "export" && singleExport && exportAssets.length > 0;
+  useEffect(() => {
+    if (tab !== "export" || !exportAssets.length) setSingleExport(false);
+  }, [tab, exportAssets.length]);
+  useEffect(() => {
+    setRecentAdd([]);
+  }, [p.id, board.id, videoFilter, videoScope, videoQuery, videoSort, candidateFilter, candidateQuery, boardSource, source?.id]);
   const videoVisibleKey = useMemo(
     () => videoCandidate.map((a) => a.id).join("|"),
     [videoCandidate],
   );
   useEffect(() => {
     if (tab === "video") {
-      setSelected((s) =>
-        s.filter((id) => videoCandidate.some((a) => a.id === id)),
-      );
+      anchor.current = "";
       setScroll(0);
       if (grid.current) grid.current.scrollTop = 0;
     }
   }, [videoQuery, videoFilter, videoScope, source?.sessionId]);
+  useEffect(() => {
+    if (tab === "video") setSelected((ids) => visibleSelection(videoCandidate, ids));
+  }, [tab, videoVisibleKey]);
   const visibleKey = useMemo(
     () => visibleCandidate.map((a) => a.id).join("|"),
     [visibleCandidate],
   );
   useEffect(() => {
     if (tab === "board")
-      setSelected((s) =>
-        s.filter((id) => visibleCandidate.some((a) => a.id === id)),
-      );
+      setSelected((ids) => visibleSelection(visibleCandidate, ids));
   }, [visibleKey, tab]);
   useEffect(() => {
     setSelected([]);
@@ -738,7 +748,7 @@ function App() {
       return null;
     }
   }, []);
-  const commit = useCallback((fn: (next: Project) => void, undo = true) => {
+  const commit = useCallback((fn: (next: Project) => void, undo = true, action = "") => {
     const old = ref.current,
       next: Project = copyForEdit(old);
     fn(next);
@@ -748,8 +758,9 @@ function App() {
         s.id === next.source!.id ? next.source! : s,
       );
     }
+    setRecentAdd([]);
     if (undo) {
-      history.current.push(snapshot(old));
+      history.current.push({ ...snapshot(old), action });
       if (history.current.length > 80) history.current.shift();
       future.current = [];
     }
@@ -759,8 +770,8 @@ function App() {
     setSaveLabel("有未保存修改");
     void api.setDirty(next).catch((e: Error) => setError(e.message));
   }, []);
-  const editBoard = (fn: (b: Board) => void) =>
-    commit((n) => fn(n.boards.find((b) => b.id === board.id)!));
+  const editBoard = (fn: (b: Board) => void, action = "") =>
+    commit((n) => fn(n.boards.find((b) => b.id === board.id)!), true, action);
   const changeLayout = (key: keyof Layout, v: any) =>
     editBoard((b) => {
       (b.layout as any)[key] = v;
@@ -859,7 +870,13 @@ function App() {
           ? result
           : null;
       }).finally(() => {
-        if (id === seekId.current) setBusy(false);
+        if (id === seekId.current) {
+          setBusy(false);
+          if (visibleSequence.current !== id && sessionId === ref.current.source?.sessionId) {
+            targetFrame.current = null;
+            setUnconfirmed(true);
+          }
+        }
       });
     },
     [run],
@@ -1397,13 +1414,7 @@ function App() {
     setP(result.project);
     if (!preserve) setBid(result.project.boards[0].id);
     setFrameCount(result.frameCount);
-    if (!preserve) {
-      setFormat(result.project.boards[0].export.format);
-      setQuality(result.project.boards[0].export.quality);
-      setOriginals(result.project.boards[0].export.originals);
-      setScale(result.project.boards[0].export.scale || 1);
-      setOutput(result.project.boards[0].export.dir || "");
-    }
+    setRecentAdd([]);
     setSelected([]);
     if (!preserve) {
       setChosen([]);
@@ -1577,7 +1588,7 @@ function App() {
           const b = n.boards.find((x) => x.id === bid) || n.boards[0];
           b.items.push({ id: uid(), assetId: a.id, note: "", group: "" });
         }
-      }, false);
+      }, intoBoard, "截取并加入故事版");
       setMessage(`已截取 ${tc(a.time, a.index, a.sourceId)}`);
     },
     [bid, commit],
@@ -1670,14 +1681,18 @@ function App() {
     return api.assistantFrame(active.sessionId, index);
   };
   const capture = async (intoBoard = false) => {
-    if (captureRunning.current) return;
+    if (captureRunning.current || dragging.current || switching) return;
+    if (unconfirmed && !playingRef.current) {
+      setMessage("请先在播放器中重新定位，再截取画面");
+      return;
+    }
     if (ref.current.source?.indexState !== "ready") {
       setMessage("正在准备帧索引");
       return;
     }
     captureRunning.current = true;
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
-    setCaptureNotice({ text: "正在截取…" });
+    setCaptureNotice({ text: positionPending.current ? "确认画面后截取…" : "正在截取…" });
     const sessionId = ref.current.source.sessionId;
     try {
       if (playingRef.current) await pauseAtPresented();
@@ -1722,28 +1737,24 @@ function App() {
       captureRunning.current = false;
     }
   };
-  const undo = () => {
-    const entry = history.current.pop();
+  const replayEdit = (forward: boolean) => {
+    const from = forward ? future : history;
+    const to = forward ? history : future;
+    const entry = from.current.pop();
     if (!entry) return;
-    future.current.push(snapshot(ref.current));
-    const prev = restore(ref.current, entry);
-    ref.current = prev;
-    setP(prev);
-    setRev((v) => v + 1);
-    void api.setDirty(prev);
-    setSaveLabel("有未保存修改");
-  };
-  const redo = () => {
-    const entry = future.current.pop();
-    if (!entry) return;
-    history.current.push(snapshot(ref.current));
+    to.current.push({ ...snapshot(ref.current), action: entry.action });
     const next = restore(ref.current, entry);
     ref.current = next;
     setP(next);
+    setRecentAdd([]);
+    setCaptureNotice(notice => notice?.image ? null : notice);
+    setMessage(historyMessage(forward, entry.action, next.boards, bid));
     setRev((v) => v + 1);
-    void api.setDirty(next);
+    void api.setDirty(next).catch((e: Error) => setError(e.message));
     setSaveLabel("有未保存修改");
   };
+  const undo = () => replayEdit(false);
+  const redo = () => replayEdit(true);
   const togglePlay = () => {
     if (!video.current) return;
     if (playingRef.current) {
@@ -2152,13 +2163,6 @@ function App() {
     return () => window.removeEventListener("keydown", handler);
   });
   useEffect(() => {
-    setFormat(board.export.format);
-    setQuality(board.export.quality);
-    setOriginals(board.export.originals);
-    setScale(board.export.scale || 1);
-    setOutput(board.export.dir || "");
-  }, [board.id]);
-  useEffect(() => {
     if (!grid.current) return;
     const r = new ResizeObserver((es) => {
       if (!es[0].contentRect.width) return;
@@ -2218,7 +2222,7 @@ function App() {
     }
   }, [p.id, board.id, board.items.length, tab, editView, rev, wantedKey]);
   useEffect(() => {
-    if (tab === "video" || tab === "home") return;
+    if (tab === "video" || tab === "home" || exportImages) return;
     previewId.current++;
     setPreviewBusy(true);
     const timer = setTimeout(() => void renderPreview(), 120);
@@ -2226,17 +2230,12 @@ function App() {
       clearTimeout(timer);
       previewId.current++;
     };
-  }, [rev, tab, bid, editView, renderPreview, source?.indexState]);
+  }, [rev, tab, bid, editView, renderPreview, source?.indexState, exportImages]);
   const selection = (a: Asset, e: React.MouseEvent) => {
+    setRecentAdd([]);
     const list = tab === "board" ? visibleCandidate : videoCandidate;
     if (e.shiftKey && anchor.current) {
-      const i = list.findIndex((x) => x.id === anchor.current),
-        j = list.findIndex((x) => x.id === a.id);
-      setSelected(
-        list
-          .slice(Math.max(0, Math.min(i, j)), Math.max(i, j) + 1)
-          .map((x) => x.id),
-      );
+      setSelected(rangeSelection(list, anchor.current, a.id));
     } else if (e.ctrlKey || e.metaKey)
       setSelected((s) =>
         s.includes(a.id) ? s.filter((id) => id !== a.id) : [...s, a.id],
@@ -2315,20 +2314,18 @@ function App() {
     });
   };
   const appendCandidates = (ids: string[], onlyUnused = false) => {
-    const ordered = (
-      tab === "video" ? videoCandidate : visibleCandidate
-    ).filter((a) => ids.includes(a.id));
+    const ordered: string[] = onlyUnused
+      ? ids
+      : visibleSelection(tab === "video" ? videoCandidate : visibleCandidate, ids);
     const next = appendFrames(
       board,
       candidate,
-      onlyUnused ? ids : ordered.map((a) => a.id),
+      ordered,
       onlyUnused,
       uid,
     );
     {
-      const rank = new Map(
-        (onlyUnused ? candidate : ordered).map((a, i) => [a.id, i]),
-      );
+      const rank = new Map(ordered.map((id, i) => [id, i]));
       next.items = [
         ...board.items,
         ...next.items
@@ -2346,8 +2343,13 @@ function App() {
     }
     editBoard((b) => {
       b.items = next.items;
-    });
-    setMessage(`已追加 ${count} 张，已有编排保持不变`);
+    }, "加入 " + count + " 张");
+    const added = next.items.slice(board.items.length).map((item: Item) => item.assetId);
+    const consumed = new Set(added);
+    setSelected((ids) => onlyUnused ? [] : ids.filter(id => !consumed.has(id)));
+    anchor.current = "";
+    if (!onlyUnused) setRecentAdd(added);
+    setMessage("已加入 " + count + " 张 · " + board.name + " 共 " + next.items.length + " 张");
   };
   const drag = useBoardDrag(
     p.id + ":" + board.id + ":" + tab,
@@ -2387,28 +2389,41 @@ function App() {
       }
     },
   );
-  const exportNow = async (kind: string) =>
-    command.perform("正在导出…", () =>
+  const { dir: output = "", format, quality, scale = 1, originals } = board.export;
+  const blocked = task.running || !!command.label;
+  const ready = !previewBusy && !previewError && board.items.length > 0 &&
+    previewStamp.current === [p.id, board.id, rev, tab, editView].join(":");
+  const action = exportAction(exportImages, exportAssets.length, pages.length, ready, blocked);
+  const updateExport = (patch: Partial<Board["export"]>) =>
+    editBoard(b => Object.assign(b.export, patch), "调整导出设置");
+  const chooseOutput = async () => {
+    const dir = await api.chooseDirectory();
+    if (dir && dir !== output) updateExport({ dir });
+    return dir;
+  };
+  const exportNow = () => {
+    if (action.disabled) return;
+    void command.perform("正在导出…", () =>
       run(async () => {
-        let dir = output;
-        if (!dir) {
-          dir = await api.chooseDirectory();
-          if (!dir) return;
-          setOutput(dir);
-          editBoard((b) => {
-            b.export.dir = dir;
-          });
-        }
+        const dir = output || await chooseOutput();
+        if (!dir) return;
         const settings = { dir, format, quality, scale, originals };
-        const files =
-          kind === "images"
-            ? await api.exportImages(ref.current, selected, settings)
-            : await api.exportBoard(ref.current, board.id, settings);
-        setMessage(`已导出 ${files.length} 个文件 · ${dir}`);
+        const files = exportImages
+          ? await api.exportImages(ref.current, exportAssets.map(a => a.id), settings)
+          : await api.exportBoard(ref.current, board.id, settings);
+        setMessage("已导出 " + files.length + " 个文件 · " + dir);
       }),
     );
+  };
+  const repeatAllowed = useMemo(() => (tab === "board" || tab === "video") &&
+    !selected.length && recentAdd.length > 0 &&
+    visibleSelection(tab === "board" ? visibleCandidate : videoCandidate, recentAdd).length === recentAdd.length,
+    [tab, selected.length, recentAdd, visibleCandidate, videoCandidate]);
+  const captureDisabled = source?.indexState !== "ready" || !source?.available ||
+    unconfirmed || !!switching || dragging.current || !!(captureNotice && !captureNotice.image) ||
+    (!playing && targetFrame.current === null && !positionPending.current);
   const { gutter, cols, cardWidth, rowH, startRow, endRow } =
-    candidateLayout(gridWidth, gridHeight, thumbSize, scroll, videoCandidate.length);
+    candidateLayout(gridWidth, gridHeight, thumbSize, scroll, videoCandidate.length, showVideoNames);
   const visible = videoCandidate.slice(startRow * cols, endRow * cols);
   return (
     <div
@@ -2444,6 +2459,11 @@ function App() {
           onSave={() => executeCommand("save")}
           undo={() => executeCommand("undo")}
           redo={() => executeCommand("redo")}
+          exportButton={tab === "export" ? { ...action, execute: exportNow } : {
+            label: "导出预览",
+            disabled: !board.items.length || blocked,
+            execute: () => setTab("export"),
+          }}
           canUndo={!!history.current.length}
           canRedo={!!future.current.length}
         />
@@ -2751,17 +2771,19 @@ function App() {
                     <img src={frame.url} alt="当前精确解码帧" />
                   )}
                   {holdUrl && <img src={holdUrl} alt="等待新画面" />}
-                  {busy && <span className="processing">正在精确解码…</span>}
-
                   <div className="frame-tag">
                     {playing
                       ? "连续预览"
                       : unconfirmed
-                        ? <button onClick={() => scrub(targetTime.current, true)}>
+                        ? <button onClick={() => playError
+                            ? void seek({ time: targetTime.current })
+                            : scrub(targetTime.current, true)}>
                             画面未确认 · 重新定位
                           </button>
                       : dragging.current
                         ? "拖动预览"
+                      : busy || (source.indexState === "ready" && visibleSequence.current !== seekId.current)
+                        ? <span className="processing">正在定位…</span>
                       : frame
                         ? `源解码帧 ${frame.index}${frame.fallback ? " · 已回退校准" : !frame.url ? " · 播放器画面" : ""}`
                         : "快速预览 · 等待源帧确认"}
@@ -2772,7 +2794,7 @@ function App() {
                     <div className="warning">
                       {proxy
                         ? "兼容封装仍不受此播放器支持，可返回原片或使用逐帧原图查看。"
-                        : "播放器无法直接播放此编码。可尝试只换封装、复制原视频码流；不会重新压缩画面。"}
+                        : "原片无法直接播放。兼容封装保留视频编码，若仍无法播放，可逐帧查看和截取原图。"}
                       <button
                         disabled={
                           task.running ||
@@ -2897,17 +2919,13 @@ function App() {
                   <div className="capture-actions">
                     <button
                       className="primary"
-                      disabled={
-                        source.indexState !== "ready" || !source.available || unconfirmed
-                      }
+                      disabled={captureDisabled}
                       onClick={() => void capture()}
                     >
                       <Icon name="capture" />截取当前帧 <kbd>S</kbd>
                     </button>
                     <button
-                      disabled={
-                        source.indexState !== "ready" || !source.available || unconfirmed
-                      }
+                      disabled={captureDisabled}
                       onClick={() => void capture(true)}
                     >
                       <Icon name="addBoard" />截取并加入故事版
@@ -3311,7 +3329,7 @@ function App() {
                 </select>
               </div>
               <div
-                className="candidate-grid"
+                className={"candidate-grid" + (showVideoNames ? "" : " single-source")}
                 ref={grid}
                 onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
               >
@@ -3353,6 +3371,7 @@ function App() {
                           tabIndex={0}
                           role="button"
                           aria-pressed={selectedIds.has(a.id)}
+                          title={assetSource(a)?.name}
                           aria-label={`候选 ${tc(a.time, a.index, a.sourceId)}`}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -3376,12 +3395,12 @@ function App() {
                               {selectedIds.has(a.id) && <Icon name="check" />}
                             </span>
                           </div>
-                          <div
+                          {showVideoNames && <div
                             className="candidate-source-name"
                             title={assetSource(a)?.name}
                           >
                             {assetSource(a)?.name}
-                          </div>
+                          </div>}
                           <div className="card-meta">
                             <span>{String(i + 1).padStart(3, "0")}</span><time>{tc(a.time, a.index, a.sourceId)}</time>
                             <b title={assetSource(a)?.name}>源帧 {a.index}</b>
@@ -3431,6 +3450,7 @@ function App() {
                 <button
                   disabled={!selected.length}
                   onClick={() => {
+                    setSingleExport(true);
                     setTab("export");
                   }}
                 >
@@ -3597,6 +3617,7 @@ function App() {
                   ))}
                 </select>
                 <CandidateTray
+                  showNames={showBoardNames}
                   assets={visibleCandidate}
                   filter={candidateFilter}
                   query={candidateQuery}
@@ -3635,6 +3656,19 @@ function App() {
               </>
             )}
           </aside>
+          {exportImages ? (
+            <section className="board-center">
+              <div className="section-title">选中单帧 · {exportAssets.length} 张<small>缩略图预览</small></div>
+              <div className="export-frames">
+                {exportAssets.map(a => (
+                  <figure key={a.id} title={assetSource(a)?.name}>
+                    <img src={a.thumbUrl} alt={"源帧 " + a.index} loading="lazy" />
+                    <figcaption>{tc(a.time, a.index, a.sourceId)} · 帧 {a.index}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          ) : (
           <section className="board-center">
             <div className="section-title">
               <div>
@@ -3700,7 +3734,7 @@ function App() {
                       if (!count) return;
                       editBoard((b) => {
                         b.items = [];
-                      });
+                      }, "清空故事版");
                       setChosen([]);
                       setPropertyTab("layout");
                       setMessage(
@@ -3841,7 +3875,11 @@ function App() {
                   if (!item) return;
                   setChosen([id]);
                   setPropertyTab("item");
-                  if (action === "note") setRightCollapsed(false);
+                  if (action === "note") {
+                    setRightCollapsed(false);
+                    requestAnimationFrame(() => propertyPanel.current
+                      ?.querySelector<HTMLInputElement>(".item-editor input")?.focus());
+                  }
                   if (action === "nearby") void nearby(item);
                   if (action === "source") {
                     void run(() => recall(assets.get(item.assetId)!));
@@ -3888,7 +3926,7 @@ function App() {
                 onCandidates={() => setTab("video")}
               />
             )}
-          </section>
+          </section>)}
           <aside
             className={
               "settings" +
@@ -4028,6 +4066,11 @@ function App() {
                 key={uiRevision}
                 hidden={tab === "board" && propertyTab !== "layout"}
               >
+                <ExportPanel active={tab === "export"} board={board} images={exportImages}
+                  count={exportAssets.length} onMode={setSingleExport} onChange={updateExport}
+                  action={action} execute={exportNow} blocked={blocked}
+                  choose={() => void run(chooseOutput)}
+                  open={() => void run(() => api.openDirectory(output))}>
                 <PropertyGroup title="网格布局">
                   {" "}
                   <label className="field">
@@ -4243,114 +4286,7 @@ function App() {
                     ))}
                   </div>
                 </PropertyGroup>
-                {tab === "export" && (
-                  <div className="export-settings">
-                    <h3>导出文件</h3>
-                    <label className="field">
-                      格式
-                      <select
-                        value={format}
-                        onChange={(e) => {
-                          setFormat(e.target.value);
-                          editBoard((b) => {
-                            b.export.format = e.target.value;
-                          });
-                        }}
-                      >
-                        <option value="png">PNG · 无损图像</option>
-                        <option value="jpg">JPG · 较小文件</option>
-                      </select>
-                    </label>
-                    {format === "jpg" && (
-                      <label className="field">
-                        JPG 质量 {quality}
-                        <input
-                          type="range"
-                          min={1}
-                          max={100}
-                          value={quality}
-                          onChange={(e) => {
-                            setQuality(+e.target.value);
-                            editBoard((b) => {
-                              b.export.quality = +e.target.value;
-                            });
-                          }}
-                        />
-                      </label>
-                    )}
-                    <label className="field">
-                      单帧缩放
-                      <select
-                        value={scale}
-                        onChange={(e) => {
-                          setScale(+e.target.value);
-                          editBoard((b) => {
-                            b.export.scale = +e.target.value;
-                          });
-                        }}
-                      >
-                        <option value={1}>100% · 原始显示分辨率</option>
-                        <option value={0.5}>50%</option>
-                        <option value={0.25}>25%</option>
-                      </select>
-                    </label>
-                    <label className="check-field">
-                      <input
-                        type="checkbox"
-                        checked={originals}
-                        onChange={(e) => {
-                          setOriginals(e.target.checked);
-                          editBoard((b) => {
-                            b.export.originals = e.target.checked;
-                          });
-                        }}
-                      />
-                      故事版配套导出原图
-                    </label>
-                    <button
-                      className="directory"
-                      title={output}
-                      onClick={() =>
-                        void run(async () => {
-                          const dir = await api.chooseDirectory();
-                          if (dir) {
-                            setOutput(dir);
-                            editBoard((b) => {
-                              b.export.dir = dir;
-                            });
-                          }
-                        })
-                      }
-                    >
-                      {output || "选择输出文件夹…"}
-                    </button>
-                    <button
-                      className="primary full"
-                      disabled={!pages.length || previewBusy || task.running}
-                      onClick={() => void exportNow("board")}
-                    >
-                      <Icon name="export" />导出故事版 · 全部 {pages.length} 页
-                    </button>
-                    <button
-                      className="full"
-                      disabled={!selected.length || task.running}
-                      onClick={() => void exportNow("images")}
-                    >
-                      导出选中单帧 · {selected.length} 张
-                    </button>
-                    <button
-                      className="full"
-                      disabled={!output}
-                      onClick={() => void run(() => api.openDirectory(output))}
-                    >
-                      <Icon name="folder" />打开输出文件夹
-                    </button>
-                    <p className="hint">
-                      不覆盖已有文件，重名自动编号。PNG
-                      保留解码图像，不恢复源视频已损失细节。
-                    </p>
-                  </div>
-                )}
+                </ExportPanel>
               </div>
             </div>
           </aside>
@@ -4360,11 +4296,15 @@ function App() {
         <div>
           <span className={"dot " + (task.running ? "working" : "")} />
           <span
+            role="status"
             className="status-message"
             title={task.running ? task.label : command.label || message}
           >
             {task.running ? task.label : command.label || message}
           </span>
+          {repeatAllowed && !blocked && (
+            <button className="repeat-add" onClick={() => appendCandidates(recentAdd)}>再次加入 {recentAdd.length} 张</button>
+          )}
           <span className="recovery-state">{recoveryStatus}</span>
         </div>
         {task.running ? (
