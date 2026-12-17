@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 const paths: Record<string, string> = {
+  trash: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   capture:
     "M3 9V5h5m8 0h5v4M3 15v4h5m8 0h5v-4 M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
   addBoard: "M12 20H3V4h18v8M3 10h18M9 4v16M18 14v8M14 18h8",
@@ -278,7 +280,7 @@ export function AppHeader({
           disabled={disabled}
           onClick={onSave}
         />
-        <button className="primary" disabled={exportButton.disabled}
+        <button className="primary" data-preview={tab !== "export"} disabled={exportButton.disabled}
           onClick={exportButton.execute}>
           <Icon name="export" />
           {exportButton.label}

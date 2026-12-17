@@ -26,6 +26,7 @@
 }
 .export-page-image {
   position: relative;
+  box-shadow: 0 4px 18px #0004, 0 0 0 1px var(--line);
 }
 .export-page-image > img {
   display: block;

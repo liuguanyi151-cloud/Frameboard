@@ -77,26 +77,25 @@
   justify-content: center;
   gap: 4px;
   padding: 8px;
-  border-style: dashed;
-  min-height: 58px;
+  min-height: 62px;
   display: grid;
   grid-template-columns: auto auto;
   align-content: center;
   column-gap: 10px;
   row-gap: 0;
-  border-color: var(--border);
-  background: transparent;
+  border-color: var(--line);
+  background: var(--surface);
   text-align: left;
 }
 .source-import-icon {
   display: grid;
-  height: 22px;
+  height: 30px;
   place-items: center;
   border-radius: 6px;
   color: var(--accent);
   grid-row: span 2;
-  background: transparent;
-  width: 20px;
+  background: var(--selected);
+  width: 30px;
 }
 .source-panel-content h3,
 .source-details summary {
@@ -126,7 +125,7 @@
 }
 .source-library-item.active {
   background: var(--selected);
-  box-shadow: inset 2px 0 var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
 }
 .source-library-item:focus-visible {
   outline: 2px solid var(--accent);
@@ -181,7 +180,9 @@
 .source-details dl {
   margin: 0;
   overflow: hidden;
-  background: transparent;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  background: var(--field);
   font-size: 12px;
 }
 .source-details dl > div {
@@ -190,6 +191,9 @@
   gap: 8px;
   align-items: baseline;
   padding: 5px 2px;
+}
+.source-details dl > div + div {
+  border-top: 1px solid var(--line);
 }
 .source-details dt {
   color: var(--muted);

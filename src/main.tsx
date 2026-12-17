@@ -2618,7 +2618,7 @@ function App() {
                     </button>
                   </div>
                 )}
-                <div className="preparation-status">
+                <div className="preparation-status" data-state={source.available ? source.indexState : "error"}>
                   <span>
                     {!source.available
                       ? "源视频不可用 · 新抽帧与附近帧替换已停用"
@@ -3402,7 +3402,7 @@ function App() {
                             {assetSource(a)?.name}
                           </div>}
                           <div className="card-meta">
-                            <span>{String(i + 1).padStart(3, "0")}</span><time>{tc(a.time, a.index, a.sourceId)}</time>
+                            <span>{String(i + 1).padStart(3, "0")}</span><time title={tc(a.time, a.index, a.sourceId)}>{tc(a.time, a.index, a.sourceId)}</time>
                             <b title={assetSource(a)?.name}>源帧 {a.index}</b>
                             <button
                               aria-label="回看源视频" title="回看源视频"
@@ -3717,13 +3717,13 @@ function App() {
                       )
                     }
                   >
-                    全部排列
+                    <Icon name="grid" />全部排列
                   </button>
                   <button
                     disabled={!selected.length}
                     onClick={() => appendCandidates(selected)}
                   >
-                    加入选中
+                    <Icon name="addBoard" />加入选中
                   </button>
                   <button
                     title="清空当前故事版所有图片"
@@ -3742,7 +3742,7 @@ function App() {
                       );
                     }}
                   >
-                    清空
+                    <Icon name="trash" />清空
                   </button>
                   <Menu label="故事版操作">
                     {(

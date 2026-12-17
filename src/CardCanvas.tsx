@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { pageScale, clampPage } from "../desktop/canvas-view.mjs";
+import { pageScale, clampPage, cardPageSize } from "../desktop/canvas-view.mjs";
 import type { PageImage, Board, Asset } from "./types";
 import type { DragPayload } from "./BoardDrag";
 import { Menu, Icon } from "./Design";
@@ -97,32 +97,15 @@ export function BoardCanvas({
         cols: 0,
         rows: 0,
         image: 0,
+        gap: 0,
       };
     }
-    const cols = pg.cols || board.layout.cols,
-      rows = pg.rows || board.layout.rows,
-      ratio = (pg.cellW || 260) / (pg.imageH || 146),
-      caption = board.mode === "overview" ? 46 : 66,
-      gap = 16;
-    const byWidth = Math.max(1, (size.w - 32 - (cols - 1) * gap) / cols),
-      byHeight = Math.max(
-        1,
-        ((size.h - 58 - (rows - 1) * gap) / rows - caption) * ratio,
-      );
-    const cw =
-      fit === "manual"
-        ? (260 * zoom) / 100
-        : fit === "width"
-          ? byWidth
-          : Math.min(byWidth, byHeight);
-    return {
-      w: cw * cols + (cols - 1) * gap,
-      h: (cw / ratio + caption) * rows + (rows - 1) * gap,
-      s: cw / 260,
-      cols,
-      rows,
-      image: cw / ratio,
-    };
+    return cardPageSize(
+      size.w, size.h,
+      pg.cols || board.layout.cols, pg.rows || board.layout.rows,
+      (pg.cellW || 260) / (pg.imageH || 146),
+      board.mode !== "overview", fit, zoom,
+    );
   }
   const active = pages.find((p) => p.page === current),
     scale = active ? dimensions(active).s : 1;
@@ -163,7 +146,8 @@ export function BoardCanvas({
                           display: "grid",
                           gridTemplateColumns: `repeat(${d.cols},minmax(0,1fr))`,
                           gridTemplateRows: `repeat(${d.rows},minmax(0,1fr))`,
-                          gap: 16,
+                          gap: d.gap,
+                          "--card-gap": d.gap + "px",
                         }
                       : {}),
                   }}
@@ -238,7 +222,7 @@ export function BoardCanvas({
                                   }
                                 />
                               </div>
-                              <div className="card-info">
+                              <div className="card-caption" data-noted={!!item.note}>
                                 <span className="card-number">
                                   {String(record!.index + 1).padStart(2, "0")}
                                 </span>
@@ -256,8 +240,6 @@ export function BoardCanvas({
                                     asset.sourceId,
                                   )}
                                 </span>
-                              </div>
-                              <div className="card-caption">
                                 <button
                                   className={"card-note" + (item.note ? "" : " empty-note")}
                                   aria-label={`编辑图片 ${record!.index + 1} 备注`}
@@ -269,7 +251,7 @@ export function BoardCanvas({
                                   }}
                                   title={item.note || "添加画面备注"}
                                 >
-                                  {item.note || "添加备注"}
+                                  {item.note || <Icon name="edit" />}
                                 </button>
                                 <div
                                   onPointerDown={(e) => e.stopPropagation()}

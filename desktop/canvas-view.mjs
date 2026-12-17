@@ -15,3 +15,19 @@ export function pageScale(
 export function clampPage(page, count) {
   return Math.max(1, Math.min(Math.max(1, count), page));
 }
+
+// Only the interactive card grid has fixed-height captions. Printed pages use pageScale.
+export function cardPageSize(width, height, cols, rows, ratio, grouped, fit, zoom) {
+  const gap = width < 960 ? 12 : 16;
+  const caption = 32 + 2 + (grouped ? 20 : 0); // action row, borders, group label
+  const byWidth = Math.max(1, (width - 32 - (cols - 1) * gap) / cols);
+  const byHeight = Math.max(1, ((height - 58 - (rows - 1) * gap) / rows - caption) * ratio);
+  const cw = fit === "manual" ? 260 * zoom / 100
+    : fit === "width" ? byWidth : Math.min(byWidth, byHeight);
+  return {
+    w: cw * cols + (cols - 1) * gap,
+    h: (cw / ratio + caption) * rows + (rows - 1) * gap,
+    s: cw / 260,
+    cols, rows, gap, image: cw / ratio,
+  };
+}

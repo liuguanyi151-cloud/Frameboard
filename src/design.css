@@ -277,6 +277,7 @@
   outline: 1px solid var(--focus);
 }
 .export-execute {
+  background: var(--surface);
   border-top: 1px solid var(--line);
   padding: 12px 16px 16px;
   min-width: 0;
@@ -304,7 +305,8 @@
   text-overflow: ellipsis;
 }
 .export-execute .primary {
-  min-height: 36px;
+  min-height: 38px;
+  font-size: var(--heading);
 }
 .export-execute small {
   display: block;
@@ -407,7 +409,7 @@
   min-width: 0;
   flex: 1;
 }
-.board-name {
+.section-title .board-name {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -419,7 +421,7 @@
   border: 0;
   padding: 0;
   font-weight: 600;
-  font-size: 17px;
+  font-size: var(--title);
 }
 .board-name .ui-icon {
   width: 16px;
@@ -459,6 +461,9 @@
   min-width: 0;
 }
 .story-actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 8px;
   background: transparent;
   border-color: transparent;
@@ -499,6 +504,9 @@
   background: var(--control);
 }
 @container (max-width:719px) {
+  .story-actions > button .ui-icon {
+    display: none;
+  }
   .board-center > .section-title > select {
     max-width: 112px;
     font-size: 12px;
@@ -521,46 +529,46 @@
     padding: 5px;
   }
 }
-.card-info {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 4px 6px 0;
-  height: 20px;
-  font: 11px var(--mono);
-  color: var(--secondary);
+.card-number,
+.card-time {
+  font: 11px/20px var(--mono);
+  pointer-events: none;
+}
+.card-number,
+.card-caption[data-noted="true"] .card-time {
+  position: absolute;
+  top: 6px;
+  border-radius: 4px;
+  padding-inline: 5px;
+  background: var(--overlay);
+  color: var(--text);
 }
 .card-number {
   font-weight: 600;
-  color: var(--text);
-  padding: 1px 3px;
-  border-radius: 3px;
+  left: 6px;
 }
 .card-time {
+  color: var(--secondary);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-@container (max-width:116px) {
-  .card-info {
-    padding-inline: 2px;
-    font-size: 10px;
-    gap: 2px;
-  }
+.card-caption[data-noted="true"] .card-time {
+  right: 6px;
+  max-width: calc(100% - 42px);
 }
 .card-caption {
-  height: 24px;
+  height: 32px;
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 8px;
-  font-size: 12px;
+  gap: 2px;
+  padding: 0 4px 0 8px;
+  font-size: var(--label);
 }
 .card-caption > .card-note {
   background: transparent;
   padding: 0;
-  min-height: 22px;
+  min-height: 24px;
   text-align: left;
   border: 0;
   display: block;
@@ -571,8 +579,34 @@
   white-space: nowrap;
 }
 .card-caption .empty-note {
+  flex: 0 0 24px;
+  margin-left: auto;
+  text-align: center;
   color: var(--muted);
   opacity: 0;
+}
+@container (max-width: 120px) {
+  .card-caption {
+    padding-inline: 2px;
+  }
+  .card-caption .empty-note {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    width: 24px;
+    background: var(--overlay);
+    color: var(--text);
+  }
+  .card-caption > div {
+    margin-left: auto;
+  }
+}
+@container (max-width: 62px) {
+  .card-caption .empty-note,
+  .card-caption .card-time,
+  .card-number {
+    display: none;
+  }
 }
 .editor-card:is(:hover,:focus-within,.chosen) .empty-note {
   opacity: 1;
@@ -629,9 +663,9 @@
 .pair-left:after {
   content: "";
   position: absolute;
-  right: -17px;
+  right: calc(-1px - var(--card-gap, 16px));
   bottom: 9px;
-  width: 16px;
+  width: var(--card-gap, 16px);
   height: 2px;
   background: var(--accent);
 }
@@ -768,12 +802,15 @@
 }
 .candidate-filters button.active {
   background: var(--control);
-  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--accent);
+}
+.candidate-tray .search-field {
+  display: block;
+  margin-bottom: 12px;
 }
 .candidate-search {
   width: 100%;
-  margin-bottom: 12px;
-  font-size: 13px;
 }
 .tray-scroll {
   overflow: auto;
@@ -806,7 +843,7 @@
   width: 100%;
 }
 .tray-card span {
-  font-size: 11px;
+  font: var(--meta) var(--mono);
   line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -825,7 +862,7 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  font-size: 10px;
+  font-size: var(--meta);
   font-weight: 400;
   background: var(--overlay);
   border-radius: 3px;
@@ -995,6 +1032,14 @@
   background: transparent;
   border: 0;
 }
+.editing-viewport.card-viewport.single {
+  display: flex;
+  flex-direction: column;
+}
+.editing-viewport.card-viewport.single figure {
+  flex: none;
+  margin-block: auto;
+}
 .editing-viewport figure {
   max-width: none;
   margin: 0 auto 18px;
@@ -1021,8 +1066,8 @@
   cursor: grab;
   user-select: none;
   background: var(--surface);
-  border-radius: 5px;
-  border: 1px solid transparent;
+  border-radius: 7px;
+  border: 1px solid var(--line);
 }
 .editor-card.chosen {
   border-color: var(--accent);
@@ -1031,7 +1076,7 @@
 .card-image {
   position: relative;
   overflow: hidden;
-  border-radius: 4px 4px 0 0;
+  border-radius: 6px 6px 0 0;
 }
 .card-image img {
   width: 100%;
@@ -1085,7 +1130,7 @@
 }
 .canvas-label {
   color: var(--muted);
-  margin-right: auto;
+  margin-right: 4px;
 }
 .canvas-add {
   padding: 6px;
@@ -1246,6 +1291,12 @@
 .page-toolbar {
   overflow-x: auto;
   overflow-y: hidden;
+}
+.page-toolbar [data-page-turn="next"] {
+  margin-right: auto;
+}
+.page-toolbar > select:last-of-type {
+  margin-left: auto;
 }
 .page-toolbar > :not(.zoom-range) {
   flex-shrink: 0;

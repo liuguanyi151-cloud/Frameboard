@@ -94,7 +94,7 @@ button.primary {
 }
 button.accent {
   color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  border-color: var(--accent-line);
 }
 button:enabled:hover {
   background-color: var(--hover);
@@ -127,6 +127,15 @@ select,
 textarea {
   background: var(--field);
   padding: 5px 8px;
+}
+input:not([type="range"],[type="checkbox"],[type="radio"]):enabled:hover,
+textarea:enabled:hover,
+select:enabled:hover {
+  border-color: color-mix(in srgb, var(--secondary) 32%, transparent);
+}
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
 }
 select {
   cursor: pointer;

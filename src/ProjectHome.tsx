@@ -52,6 +52,34 @@ export function ProjectHome({
   return (
     <main className="project-home">
       <section className="home-welcome">
+        <svg className="home-sequence" viewBox="0 0 480 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="dusk" x2="0" y2="1">
+              <stop stopColor="#433948" />
+              <stop offset=".56" stopColor="#e48b54" />
+              <stop offset="1" stopColor="#ffd392" />
+            </linearGradient>
+            <clipPath id="still"><rect width="232" height="130" rx="5" /></clipPath>
+            <g id="hills" clipPath="url(#still)">
+              <rect width="232" height="130" fill="url(#dusk)" />
+              <circle cx="152" cy="67" r="31" fill="#ffe3a3" />
+              <path fill="#ab5c45" d="M0 61 37 70 58 62 89 74 105 70 139 81 179 69 205 73 232 64V130H0Z" />
+              <path fill="#713f3b" d="M0 75 33 68 67 76 77 75 139 92 159 85 181 81 205 68 232 60V130H0Z" />
+              <path fill="#412f35" d="M0 63 19 70 87 94 108 98 140 94 188 85 232 76V130H0Z" />
+              <path fill="#211f29" d="M0 92 24 96 53 105 80 106 102 112 143 103 171 99 207 83 232 79V130H0Z" />
+              <path fill="#11141b" d="M0 83 24 94 35 94 58 105 114 117 142 119 194 110 232 103V130H0Z" />
+            </g>
+          </defs>
+          <g transform="translate(15 58) scale(.64)" opacity=".3"><use href="#hills" /></g>
+          <g transform="translate(83 47) scale(.82)" opacity=".62"><use href="#hills" /></g>
+          <g transform="translate(164 35)">
+            <use href="#hills" />
+            <path stroke="#fff9" fill="none" d="M11 25V11H25 M207 11H221V25 M11 105V119H25 M207 119H221V105 M110 65H122 M116 59V71" />
+          </g>
+          <path stroke="currentColor" opacity=".36" strokeDasharray="2 8" strokeWidth="4" d="M15 19H480M15 181H480" />
+          <path stroke="currentColor" d="M418 15V185" />
+          <path fill="currentColor" d="M412 12H424L418 22Z" />
+        </svg>
         <span className="home-eyebrow">镜序　/　FRAMEBOARD</span>
         <h1>项目工作台</h1>
         <p>导入视频开始抽帧，或打开本机的故事版项目。</p>
@@ -119,7 +147,7 @@ export function ProjectHome({
         {!loading && !data.recent.length && (
           <div className="home-empty">
             <Icon name="folder" />
-            还没有最近项目。首次打开或保存成功后，会显示在这里。
+            打开或保存项目后，可在这里继续工作。
           </div>
         )}
         <div className="recent-grid">
@@ -138,7 +166,7 @@ export function ProjectHome({
                 <strong title={r.title}>{r.title}</strong>
               </button>
               <small title={r.path}>{r.path}</small>
-              <small>
+              <small className="recent-meta" data-ready={r.available && r.sourceAvailable}>
                 {new Date(r.updated).toLocaleString()} ·{" "}
                 {!r.available
                   ? "项目文件缺失"

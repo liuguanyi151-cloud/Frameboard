@@ -26,8 +26,11 @@
 }
 .confirm-symbol {
   color: var(--accent);
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border-radius: var(--dialog-radius);
+  background: color-mix(in srgb, currentColor 10%, transparent);
   margin-bottom: 16px;
 }
 .confirm-symbol svg,
@@ -44,7 +47,7 @@
 }
 .confirm-panel h2 {
   margin: 0 26px 12px 0;
-  font-size: 18px;
+  font-size: var(--title);
   font-weight: 600;
   line-height: 1.5;
   overflow-wrap: anywhere;

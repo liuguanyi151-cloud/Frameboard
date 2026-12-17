@@ -38,6 +38,21 @@
 .preparation-status > span:first-child {
   margin-right: auto;
 }
+.preparation-status > span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--status-dot, var(--accent));
+  margin: 0 7px 2px 1px;
+}
+.preparation-status[data-state="ready"] {
+  --status-dot: var(--success);
+}
+.preparation-status[data-state="error"] {
+  --status-dot: var(--error);
+}
 .preparation-status button {
   font-size: 12px;
   min-height: 26px;
@@ -46,6 +61,7 @@
   color: var(--secondary);
 }
 .preparation-status .preview-quality {
+  color: var(--secondary);
   font-variant-numeric: tabular-nums;
 }
 .preparation-status .expand-preview {
@@ -365,7 +381,7 @@
   right: 4px;
   width: auto;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: var(--meta);
   font-weight: 500;
   top: 4px;
   height: 16px;
@@ -444,6 +460,9 @@
 }
 .card-meta time {
   color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .selected .card-meta time,
 .selected .card-meta > span {

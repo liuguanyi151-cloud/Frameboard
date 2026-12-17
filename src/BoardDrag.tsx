@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Icon } from "./Design";
 import type { Asset } from "./types";
 export type DragPayload = {
   kind: "asset" | "item";
@@ -261,13 +262,16 @@ export function CandidateTray({
           </button>
         ))}
       </div>
-      <input
-        className="candidate-search"
-        aria-label="搜索候选帧"
-        placeholder="搜索时间码、源帧序号…"
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-      />
+      <label className="search-field">
+        <Icon name="search" />
+        <input
+          className="candidate-search"
+          aria-label="搜索候选帧"
+          placeholder="搜索时间码、源帧序号…"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+        />
+      </label>
       <div
         className="tray-scroll"
         tabIndex={-1}

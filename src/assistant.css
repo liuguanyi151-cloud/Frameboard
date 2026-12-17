@@ -58,11 +58,9 @@
   color: var(--muted);
 }
 .assistant-turn {
-  margin: 0 0 10px;
-  padding: 0 0 9px;
+  margin: 0 0 16px;
+  padding: 0 0 16px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 16px;
-  padding-bottom: 16px;
 }
 .assistant-question,
 .assistant-answer {
@@ -75,11 +73,11 @@
   width: fit-content;
   max-width: 88%;
   margin-inline-start: auto;
-  border-radius: 8px 8px 2px 8px;
+  border-radius: 12px 12px 3px 12px;
   white-space: pre-wrap;
   padding: 8px 11px;
-  background: var(--control);
-  margin-bottom: 12px;
+  background: var(--selected);
+  margin-bottom: 16px;
 }
 .assistant-question > strong {
   justify-self: end;

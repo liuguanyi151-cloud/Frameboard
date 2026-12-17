@@ -53,8 +53,9 @@
 .transport .play-button {
   width: 34px;
   height: 30px;
-  background: var(--control);
-  color: var(--text);
+  border-radius: 16px;
+  background: var(--selected);
+  color: var(--accent);
 }
 .play-button [data-icon="play"] {
   fill: currentColor;
@@ -192,14 +193,14 @@
   position: absolute;
   top: 31px;
   height: 4px;
-  background: #756149;
+  background: color-mix(in srgb, var(--accent) 38%, var(--surface));
   pointer-events: none;
 }
 .range-handle {
   position: absolute;
   top: 27px;
   z-index: 3;
-  background: #cdb08d;
+  background: var(--accent);
   color: var(--on-accent);
   width: 9px;
   height: 12px;
@@ -247,7 +248,7 @@
   position: absolute;
   inset: var(--track) 0 auto;
   height: calc(var(--strip) + 18px);
-  background: #32343a;
+  background: var(--control);
   pointer-events: none;
   white-space: nowrap;
   overflow: hidden;
@@ -262,7 +263,7 @@
   position: absolute;
   inset: 0 0 18px;
   overflow: hidden;
-  background: #212226;
+  background: var(--panel);
 }
 .track-thumbnails img {
   position: absolute;
